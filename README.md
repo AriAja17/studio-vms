@@ -1,37 +1,51 @@
 # Studio VMS
 
-Repository untuk VMS. Saat ini berisi **hanya technical setup dan DB-09/DB-10 spike**.
+Repository ini berisi **hanya technical setup dan technical spike DB-09/DB-10**.
 **Coding gate TETAP TERTUTUP** — tidak ada fitur booking/payment produksi.
 
-## Struktur repository
+## Aturan repository
+
+Baca [`AGENTS.md`](AGENTS.md) sebelum bekerja di repository ini. Aturan
+dokumentasi ada di [`docs/AGENTS.md`](docs/AGENTS.md), dan aturan kode API ada
+di [`apps/api/AGENTS.md`](apps/api/AGENTS.md).
+
+## Struktur
 
 ```
 studio-vms/
-├── apps/api/          # scaffold minimal NestJS + Prisma (spike only)
-├── docs/              # semua dokumentasi proyek + laporan spike
-├── evidence/          # log hasil perintah (committed)
-├── scripts/           # helper PostgreSQL terisolasi
-├── .gitlab-ci.yml     # pipeline verifikasi spike (bukan coding gate)
-├── package.json       # dependency dipin + allowScripts
-└── package-lock.json  # lockfile committed
+├── AGENTS.md              # aturan repository
+├── README.md              # entry point (file ini)
+├── apps/api/              # scaffold NestJS + Prisma, spike only
+├── docs/
+│   ├── README.md          # indeks dokumentasi
+│   ├── AGENTS.md          # aturan taksonomi docs/
+│   ├── core/              # dokumen inti / hierarki kanonik
+│   ├── design/            # desain teknis
+│   ├── decisions/         # review & register keputusan
+│   ├── sources/           # arsip / read-only / historis
+│   └── spike/             # laporan & panduan DB-09/DB-10
+├── evidence/              # log hasil perintah (committed)
+├── scripts/               # helper PostgreSQL terisolasi
+├── .gitlab-ci.yml         # verifikasi spike, bukan coding gate
+└── package*.json          # dependency dipin + lockfile committed
 ```
 
-Root sengaja dirapikan: tidak ada file dokumentasi yang menumpuk di sini.
+Root sengaja bersih: tidak ada file dokumentasi lepas di sini.
 
 ## Dokumen penting
 
-- [Indeks paket dokumentasi Stage 2](docs/README_Documentation_Pack.md)
-- [Hierarki sumber aktif (kanonik)](docs/README_VMS_Stage2_v0_2.md)
-- [Laporan technical spike DB-09/DB-10 (4 Des 2026)](docs/VMS_Stage2_DB09_DB10_Spike_Report_20261204.md)
-- [Panduan setup & spike](docs/SPIKE_README.md)
-- [Database Design Document v0.2](docs/VMS_Database_Design_Document_v0_2.md)
+- [Indeks dokumentasi](docs/README.md)
+- [Hierarki sumber aktif (kanonik)](docs/core/README_VMS_Stage2_v0_2.md)
+- [Database Design v0.2](docs/design/VMS_Database_Design_Document_v0_2.md)
+- [Laporan spike DB-09/DB-10](docs/spike/VMS_Stage2_DB09_DB10_Spike_Report_20261204.md)
+- [Panduan setup & repro spike](docs/spike/SPIKE_README.md)
 
 ## Toolchain yang dipin
 
 Node 26.5.0 · npm 12.0.1 · TypeScript 5.9.3 · NestJS 12.6.3 · Prisma 6.19.3 ·
 PostgreSQL embedded 19.0.0-beta.20 (port development 55432).
 
-## Perintah verifikasi
+## Verifikasi
 
 ```powershell
 npm ci
@@ -44,5 +58,5 @@ npm run test:spike        # start + migrate + 8 test + stop PostgreSQL terisolas
 ```
 
 Branch: `spike/db09-db10-integrity`.
-Remote: `https://gitlab.com/PKLvmsproject/studio-vms.git` (push masih memerlukan
-izin Maintainer/Owner karena protected default branch).
+Remote: `https://gitlab.com/PKLvmsproject/studio-vms.git` — push masih menunggu
+izin Maintainer/Owner karena protected default branch.
