@@ -1,4 +1,4 @@
-# AGENTS.md — aturan repository studio-vms
+﻿# AGENTS.md — aturan repository studio-vms
 
 ## Scope
 
@@ -49,8 +49,9 @@ npm run test:spike
 
 - Branch working: `spike/db09-db10-integrity`.
 - Remote: `https://github.com/AriAja17/studio-vms.git`. CI: GitHub Actions
-  `.github/workflows/spike.yml` (workflow `spike-verify`). `.gitlab-ci.yml`
-  sudah dihapus setelah migrasi.
+  `.github/workflows/spike.yml` (workflow `spike-verify`). Konfigurasi CI lama
+  (sebelum migrasi) sudah dihapus.
 - Commit wajib di-sign SSH (`commit.gpgsign=true` sudah dikonfigurasi).
 - Jangan klaim PASS tanpa log di `evidence/`. Jangan klaim clean-clone dari
   remote sebelum push berhasil.
+

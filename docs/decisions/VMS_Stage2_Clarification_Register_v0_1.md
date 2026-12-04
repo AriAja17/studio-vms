@@ -1,4 +1,4 @@
-# VMS Stage 2 - Clarification & Decision Register v0.1
+﻿# VMS Stage 2 - Clarification & Decision Register v0.1
 
 **Tanggal:** 4 Desember 2026  
 **Status:** Working document - Candidate, belum disetujui / belum baselined  
@@ -74,7 +74,7 @@ Dokumen ini memisahkan keputusan yang membutuhkan Product Owner/Finance/Manager 
 | RT-011 | Lembar konfirmasi PO belum memuat OI-38/39/40. | Tambah baris 14-16 untuk OI-38/39/40 dengan kolom jawaban PO kosong; sinkronkan pernyataan README/Register `OI-33 sampai OI-37`. | PO + Team + Backend | Keputusan: tambah baris 14-16 untuk OI-38/39/40 dengan kolom jawaban PO kosong dan sinkronkan pernyataan `OI-33 sampai OI-37` (catatan: file Stage2 Questions sedang diperbarui worker lain; keputusan dicatat di sini). | AI Technical Review (delegasi user) | 4 Des 2026 |
 | RT-012...RT-015, RT-017, RT-020...RT-022 | Kebersihan dokumen dan versi. | Tandai handoff sebagai historis/superseded; Register v0.1→v0.2; samakan status string SAD; koreksi README `1.274/OI-36`→OI-27; FEFO (bukan FIFO) di Overview; beri rujukan 1.269 di BR-RSCH-04; tambah entri manifest handoff; satukan dua README identik. | Team | Keputusan: terapkan kebersihan dokumen — tandai handoff historis/superseded, Register v0.1→v0.2, samakan status string SAD, koreksi README OI-36→OI-27, FEFO (bukan FIFO), rujukan 1.269 di BR-RSCH-04, entri manifest handoff, dan satukan dua README identik. | AI Technical Review (delegasi user) | 4 Des 2026 |
 | RT-019 | Register angka FR/NFR/BR/AC/OI. | Tambah lampiran traceability berisi daftar dan jumlah ID (aktual 114 FR, 32 NFR, 48 BR, 26 AC, 40 OI) di SRS sebagai dokumen normatif. | Team + QA | Keputusan: tambah lampiran traceability di SRS dengan daftar dan jumlah ID — 114 FR, 32 NFR, 48 BR, 26 AC, 40 OI. | AI Technical Review (delegasi user) | 4 Des 2026 |
-| R-01/R-02/R-03/R-09 | Bukti repository, toolchain, database setup, dan GitLab workflow. | Belum ada source/project scaffold yang direview. Catat URL/akses, versi runtime/package manager, clean-clone migration, protected main, MR, dan pipeline green setelah setup benar-benar tersedia. | Team + Backend + Frontend | Keputusan: gates bukti didefinisikan (URL/akses, versi runtime/package manager, clean-clone migration, protected main, MR, pipeline green); status R tidak diubah sampai bukti aktual tersedia. | AI Technical Review (delegasi user) | 4 Des 2026 |
+| R-01/R-02/R-03/R-09 | Bukti repository, toolchain, database setup, dan GitHub workflow. | Belum ada source/project scaffold yang direview. Catat URL/akses, versi runtime/package manager, clean-clone migration, protected main, MR, dan pipeline green setelah setup benar-benar tersedia. | Team + Backend + Frontend | Keputusan: gates bukti didefinisikan (URL/akses, versi runtime/package manager, clean-clone migration, protected main, MR, pipeline green); status R tidak diubah sampai bukti aktual tersedia. | AI Technical Review (delegasi user) | 4 Des 2026 |
 | R-08/R-10 | Bukti email dan QA environment. | Buktikan mail catcher/SMTP sandbox, staging, synthetic seed, isolated integration DB, serta owner QA. | Backend + QA | Keputusan: gates bukti didefinisikan (mail catcher/SMTP sandbox, staging, synthetic seed, isolated integration DB, owner QA); status R tidak diubah sampai bukti aktual tersedia. | AI Technical Review (delegasi user) | 4 Des 2026 |
 
 ## C. Prioritas tindak lanjut
@@ -123,3 +123,4 @@ Ringkasan keputusan teknis Bagian B yang menjadi tanggung jawab tim teknis (dica
 - Gates bukti R didefinisikan, tetapi status R tetap mengikuti bukti aktual sampai tersedia.
 
 **Catatan penting:** seluruh entri Bagian A telah disetujui Project Owner (Ari) pada 4 Des 2026 dan tercatat di kolom nama/tanggal. Lampiran bukti/notulen PO/Finance/Manager, bila diperlukan, dicatat di Bagian E.
+

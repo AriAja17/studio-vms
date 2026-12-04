@@ -1,4 +1,4 @@
-> Header: VMS | TECHNICAL IMPLEMENTATION PLAN | CANDIDATE 0.2
+﻿> Header: VMS | TECHNICAL IMPLEMENTATION PLAN | CANDIDATE 0.2
 > Footer: Dokumen desain kandidat - belum disetujui / belum menjadi baseline | 3 Desember 2026
 
 **STUDIO VENUE<br>MANAGEMENT SYSTEM**
@@ -61,7 +61,7 @@ Catatan §1: estimasi usaha belum tersedia saat penyusunan. Kerangka estimasi de
 
 # 2. Prinsip delivery
 
-- Satu monorepo GitLab untuk apps/api, apps/landing-page, apps/dashboard; nama/path final tetap mengikuti repo yang dibuat oleh tim.
+- Satu monorepo GitHub untuk apps/api, apps/landing-page, apps/dashboard; nama/path final tetap mengikuti repo yang dibuat oleh tim.
 
 - Backend dan frontend menyepakati API contract sebelum mengimplementasikan consumer/provider yang sama.
 
@@ -84,7 +84,7 @@ Catatan §1: estimasi usaha belum tersedia saat penyusunan. Kerangka estimasi de
 
 | **ID** | **Work package** | **Scope/output** | **Owner** | **Dependency / note** |
 | --- | --- | --- | --- | --- |
-| A0 | Repository/toolchain foundation | Monorepo path, workspace/package manager, Node versions, package layout, env strategy, PostgreSQL dev DB, Prisma baseline, GitLab CI skeleton. | Backend + Frontend | No application feature until local build/test path works. |
+| A0 | Repository/toolchain foundation | Monorepo path, workspace/package manager, Node versions, package layout, env strategy, PostgreSQL dev DB, Prisma baseline, GitHub Actions skeleton. | Backend + Frontend | No application feature until local build/test path works. |
 | A1 | DB foundation & shared conventions | Prisma schema/migrations for User, Role, Permission, Studio, Equipment, Order, Child Booking, Price Snapshot; naming/date/money conventions. | Backend | Use DDD v0.2; resolve OI-26 technical choices. |
 | A2 | Authentication/account | Customer registration, email verification, assisted account creation, password setup, login/logout/recovery, internal invitation lifecycle. | Backend + Frontend | PO rule for PENDING_VERIFICATION assisted booking must be tested. |
 | A3 | RBAC basic | Built-in roles, role permission, multiple roles, additive effective permission, role-only assignment, restricted delegation, last-admin protection, immediate cache invalidation, temporary critical change rule. | Backend | Role grants require OI-12/OI-13 decision; critical changes Super Admin direct + Audit Log. |
@@ -183,7 +183,7 @@ Catatan hasil review: readiness statuses mirror the read-only Stage 2 technical 
 
 | **ID** | **Readiness condition** | **Status at document creation** | Tindakan penutup |
 | --- | --- | --- | --- |
-| R-01 | Final repo/project path and team access in GitLab confirmed. | NOT VERIFIED | Pastikan repository path dan akses anggota dapat dibuktikan di GitLab; catat project URL/group ownership. |
+| R-01 | Final repo/project path and team access in GitHub confirmed. | NOT VERIFIED | Pastikan repository path dan akses anggota dapat dibuktikan di GitHub; catat project URL/group ownership. |
 | R-02 | Package manager, Node/runtime versions, workspace tool and package layout selected. | PROPOSED - menunggu konfirmasi tim | Review rekomendasi Node.js Active LTS, pnpm workspaces, pinned Prisma, dan struktur workspace; catat versi eksak setelah verifikasi setup. |
 | R-03 | Local PostgreSQL and Prisma migration workflow reproducible on both developers' machines. | NOT VERIFIED | Dua developer menjalankan PostgreSQL + Prisma migrate dari clean clone dan melampirkan bukti. |
 | R-04 | DDD core entities, PK/FK, transaction/locking strategy and timezone storage direction reviewed. | BLOCKED | Selesaikan DB-01..04, OI-26, OI-09, state minimum; lakukan locking/exclusion spike PostgreSQL/Prisma. |
@@ -191,7 +191,7 @@ Catatan hasil review: readiness statuses mirror the read-only Stage 2 technical 
 | R-06 | RBAC permissions for initial Fase A actions and critical permission handling agreed. | BLOCKED | Selaraskan critical list, atomik permissions, OI-12/OI-13 dan Audit Log minimum A3a. |
 | R-07 | DP actual amount/rate or a defined safe test configuration approved; Gateway sandbox provider chosen. | BLOCKED | Tetapkan sandbox provider setelah checklist; test config fixed Rp50.000 per Child Booking hanya untuk pengujian dan bukan nilai bisnis. |
 | R-08 | Basic email provider/test strategy agreed for verification and assisted booking. | PROPOSED - menunggu konfirmasi tim | Tinjau mail catcher local/CI, SMTP sandbox staging, production provider TBD; putuskan provider dan token expiry sesuai OI-14/OI-35. |
-| R-09 | GitLab issue/branch/MR/review/CI process and protected-main setting agreed by group owner/team. | NOT VERIFIED | Group Owner/tim membuktikan issue/branch/MR/protected main/minimal one approval/pipeline working. |
+| R-09 | GitHub issue/branch/PR/review/CI process and protected-main setting agreed by group owner/team. | NOT VERIFIED | Group Owner/tim membuktikan issue/branch/MR/protected main/minimal one approval/pipeline working. |
 | R-10 | QA test environment and test data strategy agreed. | PROPOSED - menunggu konfirmasi tim | Setujui staging data sintetis, reproducible fixtures/seeds dan isolated integration database; verifikasi environment. |
 
 CATATAN REVISI: status R-01..R-10 di atas bersifat evidence-based dan sengaja TIDAK diubah oleh revisi v0.2 ini. Perubahan status hanya boleh dilakukan setelah bukti aktual diverifikasi oleh tim; usulan teknis dalam dokumen ini bukan bukti. Penetapan owner R-10 di §6 tidak mengubah statusnya.
@@ -263,3 +263,4 @@ CATATAN TRIASE: tabel ini adalah triase usulan; OI-33, OI-39, dan OI-40 ditutup 
 - Gate setiap work package Fase A pada Fase A OI triage di §10: WP dengan OI "blocking" tidak boleh dimulai sebelum owner menutup keputusan; mode "test-only" wajib disetujui dan tercantum dalam acceptance criteria. OI-33, OI-39, dan OI-40 ditutup oleh keputusan Disetujui Project Owner (Ari) 4 Des 2026; OI lain tetap terbuka.
 
 CATATAN BUKTI PERSETUJUAN PO - Lembar jawaban Stage 1 mengisi kolom "Pilihan jawaban", sementara kolom "Jawaban Product Owner" kosong pada 18 baris. Baris 13/14 menyatakan "Ikut rekomendasi"; nilai 15 menit dan maksimal 1 Order tercatat di SRS sebagai rekomendasi yang diadopsi PO. Baris 18 terpotong. Disarankan konfirmasi tertulis dengan nama dan tanggal; file jawaban asli tidak diubah.
+

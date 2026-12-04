@@ -1,4 +1,4 @@
-> Header: VMS | INTEGRATION AND DEPLOYMENT DESIGN | CANDIDATE 0.2
+﻿> Header: VMS | INTEGRATION AND DEPLOYMENT DESIGN | CANDIDATE 0.2
 > Footer: Dokumen desain kandidat - belum disetujui / belum menjadi baseline | 3 Desember 2026
 
 **STUDIO VENUE<br>MANAGEMENT SYSTEM**
@@ -112,14 +112,14 @@ PROPOSED: scheduler runner berjalan dalam NestJS API dengan tabel scheduled_jobs
 
 # 5. Environment design - candidate
 
-TOOLCHAIN/QA BASELINE - PROPOSED menunggu konfirmasi tim: Node.js Active LTS saat setup dengan versi eksak dipin dan dicatat; pnpm workspaces; Prisma version pinned; Docker Compose untuk PostgreSQL lokal; GitLab CI lint/typecheck/test/build; protected main, MR required dan minimal satu approval. Staging memakai data sintetis, factory/seed reproducible, dan DB test terisolasi. Tidak ada vendor/toolchain yang dianggap final hanya dari rekomendasi ini.
+TOOLCHAIN/QA BASELINE - PROPOSED menunggu konfirmasi tim: Node.js Active LTS saat setup dengan versi eksak dipin dan dicatat; pnpm workspaces; Prisma version pinned; Docker Compose untuk PostgreSQL lokal; GitHub Actions lint/typecheck/test/build; protected main, PR required dan minimal satu approval. Staging memakai data sintetis, factory/seed reproducible, dan DB test terisolasi. Tidak ada vendor/toolchain yang dianggap final hanya dari rekomendasi ini.
 
 PROPOSED - persyaratan pinning dan gate bukti (menunggu konfirmasi tim): runtime (Node.js) eksak, package manager, dan versi Prisma WAJIB dipin serta dicatat sebelum setup dianggap selesai. Gate bukti CI mensyaratkan pipeline hijau, protected main, dan Merge Request dengan minimal satu approval - ini adalah syarat yang harus dibuktikan, BUKAN kondisi yang dinyatakan sudah berlaku; status aktualnya masih NOT VERIFIED / menunggu konfirmasi (R-02/R-09).
 
 | **Environment** | **Purpose** | **Data/secrets rule** | **Gate** |
 | --- | --- | --- | --- |
 | Local development | Individual developer/agent builds and tests API, landing page, dashboard. | Use local/dummy data; .env files ignored by Git; commit .env.example without secrets. | PROPOSED: Node.js active LTS (versi eksak dicatat saat setup), pnpm workspaces, Prisma version pinned, Docker Compose PostgreSQL; final confirmation team required. |
-| CI test environment | Automated lint, typecheck, unit/integration tests and build. | Ephemeral DB/container or isolated test schema; no production secrets. | PROPOSED GitLab CI: lint, typecheck, tests, build; runner/cache/service config menunggu team/group owner confirmation. |
+| CI test environment | Automated lint, typecheck, unit/integration tests and build. | Ephemeral DB/container or isolated test schema; no production secrets. | PROPOSED GitHub Actions: lint, typecheck, tests, build; runner/cache/service config menunggu team/group owner confirmation. |
 | Staging | Integrated QA, Product Owner acceptance, provider sandbox, restore drill. | Synthetic test data; reproducible factories/seeds; isolated integration DB; provider sandbox; masked logs; staging domain. | QA/Test Lead sebagai owner wajib ditetapkan; deployment dan provider sandbox masih keputusan tim (TBD). |
 | Production | Real customer/booking/payment data and published service. | Separate secrets, restricted access, backups, audit, monitoring; production targets apply. | Production launch only after operational/legal/security gates. |
 
@@ -200,3 +200,4 @@ Catatan: OI-33, OI-39, dan OI-40 (termasuk PAY-01/PAY-06) telah Disetujui Projec
 
 | **DEPLOYMENT GATE**<br>Coding Fase A dapat berjalan dengan local development dan automated test environment setelah toolchain, repository path, database setup, secrets sample, migration strategy, and sandbox integration constraints are agreed. Production deployment is not part of the initial coding gate. |
 | --- |
+

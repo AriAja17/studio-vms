@@ -1,4 +1,4 @@
-> Header: VMS | SYSTEM ARCHITECTURE DOCUMENT | CANDIDATE 0.2
+﻿> Header: VMS | SYSTEM ARCHITECTURE DOCUMENT | CANDIDATE 0.2
 > Footer: Dokumen desain kandidat - belum disetujui / belum menjadi baseline | 3 Desember 2026
 
 **STUDIO VENUE<br>MANAGEMENT SYSTEM**
@@ -252,11 +252,11 @@ Deployment topology belum diputuskan. SAD ini tidak mengasumsikan cloud provider
 
 | **Area** | **Arah / constraint** | **Status** |
 | --- | --- | --- |
-| Monorepo | Single GitLab project for API, landing page, and dashboard. | Dipilih tim; final repository path TBD. |
+| Monorepo | Single GitHub project for API, landing page, and dashboard. | Dipilih tim; final repository path TBD. |
 | Runtime | NestJS API and Next.js applications. | Stack direction selected; exact runtime versions TBD. |
 | Database | PostgreSQL with Prisma ORM. | Stack selected; deployment and connection strategy TBD. |
 | Local development | Local env secrets must not be committed; use safe example env files. | Detailed setup TBD. |
-| CI/CD | GitLab pipeline for lint, tests and build is planned. | Runner, stages, caching and release policy TBD. |
+| CI/CD | GitHub pipeline for lint, tests and build is planned. | Runner, stages, caching and release policy TBD. |
 | Production | Production NFR targets apply; staging validates targets and restore drill during PKL. | Topology, backup and monitoring implementation TBD. |
 
 # 11. API and Frontend Integration Boundaries
@@ -318,3 +318,4 @@ Dokumen ini belum disetujui dan belum menjadi baseline arsitektur. Product Owner
 | Backend Developer | Ari | [Review diperlukan] | [TBD] |
 | Frontend Developer | [Nama frontend developer - diisi tim] | [Review diperlukan] | [TBD] |
 | QA / Test Lead | [Diisi tim] | [Review diperlukan] | [TBD] |
+

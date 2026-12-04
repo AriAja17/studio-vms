@@ -1,4 +1,4 @@
-# VMS Stage 2 - Recommendation Register & Action Plan v0.1
+﻿# VMS Stage 2 - Recommendation Register & Action Plan v0.1
 
 **Tanggal:** 4 Desember 2026  
 **Status:** Working document - Candidate, bukan persetujuan PO dan bukan baseline  
@@ -96,7 +96,7 @@ Rekomendasi saya adalah:
 
 | ID | Status saat ini | Rekomendasi tindakan penutup |
 |---|---|---|
-| R-01 | NOT VERIFIED | Catat GitLab repo URL, akses, path, dan branch protection setelah repo tersedia. |
+| R-01 | NOT VERIFIED | Catat GitHub repo URL, akses, path, dan branch protection setelah repo tersedia. |
 | R-02 | PROPOSED - TEAM CONFIRMATION REQUIRED | Pilih versi Node LTS yang tepat saat setup; pilih pnpm workspace dan pin package manager/toolchain melalui keputusan tim. |
 | R-03 | NOT VERIFIED | Buktikan clean clone, Docker Compose PostgreSQL, Prisma migrate, dan seed berhasil di mesin Backend dan Frontend. |
 | R-04 | BLOCKED | Selesaikan model data dan concurrency spikes DB-09/DB-10; review timezone serta status minimum. |
@@ -130,3 +130,4 @@ Rekomendasi saya adalah:
 ## 8. Ringkasan rekomendasi
 
 Prioritas pertama adalah menyelesaikan PAY-01/OI-33, OI-39, dan OI-40, lalu memperbaiki desain reservasi DB-09. Setelah itu, rapikan kontrak API, permission-to-endpoint mapping, scheduler, audit fail-closed, dan webhook. Perbaikan editorial dapat dikerjakan bersamaan. Seluruh hasil tetap Candidate sampai owner yang berwenang memberi persetujuan tertulis.
+

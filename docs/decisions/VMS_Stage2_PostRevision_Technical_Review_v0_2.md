@@ -1,10 +1,10 @@
-# VMS STAGE 2 — POST-REVISION TECHNICAL REVIEW (v0.2)
+﻿# VMS STAGE 2 — POST-REVISION TECHNICAL REVIEW (v0.2)
 
 **Tanggal:** 3 Desember 2026
 **Jenis:** Documentation review and readiness assessment — READ-ONLY
 **Status laporan:** Dikirim untuk ditinjau dan disetujui project owner. Tidak ada dokumen, kode, migrasi, dependency, atau environment yang diubah.
 
-**Catatan input:** File `VMS_Stage2_Technical_Documentation_Markdown_v0_2.zip` tidak ditemukan di workspace. Yang tersedia adalah folder hasil ekstraksi `VMS_Stage2_Technical_Documentation_Markdown_v0_2/` (16 file Markdown + `conversion_manifest.json`). Itu yang dipakai sebagai material review utama. Workspace juga **tidak memuat source code, `package.json`, `pnpm-workspace.yaml`, `.gitlab-ci.yml`, `schema.prisma`, atau file `.sql`** — hanya dokumentasi. Fakta ini dipakai dalam penilaian R-01 s.d. R-10.
+**Catatan input:** File `VMS_Stage2_Technical_Documentation_Markdown_v0_2.zip` tidak ditemukan di workspace. Yang tersedia adalah folder hasil ekstraksi `VMS_Stage2_Technical_Documentation_Markdown_v0_2/` (16 file Markdown + `conversion_manifest.json`). Itu yang dipakai sebagai material review utama. Workspace juga **tidak memuat source code, `package.json`, `pnpm-workspace.yaml`, `.github/workflows/spike.yml`, `schema.prisma`, atau file `.sql`** — hanya dokumentasi. Fakta ini dipakai dalam penilaian R-01 s.d. R-10.
 
 ---
 
@@ -284,7 +284,7 @@ Format tiap temuan: ID · Severity · Dokumen & bagian · Evidence · Explanatio
 
 **NEW-H-03 — Medium** — Tunnel lokal "controlled" tidak didefinisikan (tool, URL lifecycle, rotasi, allowlist path). Action: tetapkan tool, hanya path webhook, rotasi, larangan DB/admin. Owner: Backend + group owner/Security.
 
-**NEW-H-04 — Medium** — Toolchain/CI (pnpm, Node LTS, Prisma, Docker Compose, GitLab CI) diulang di 3 dokumen tapi tidak pernah dikonfirmasi; R-02/R-09 tetap open. Action: pin versi, path repo, runner, protected main, satu green pipeline sebagai bukti. Owner: Backend + Frontend + group owner.
+**NEW-H-04 — Medium** — Toolchain/CI (pnpm, Node LTS, Prisma, Docker Compose, GitHub Actions) diulang di 3 dokumen tapi tidak pernah dikonfirmasi; R-02/R-09 tetap open. Action: pin versi, path repo, runner, protected main, satu green pipeline sebagai bukti. Owner: Backend + Frontend + group owner.
 
 **NEW-H-05 — Medium** — Logging: level + masking ada, tetapi tidak ada schema JSON, correlation propagation, tool, retention, alert routing, masking test. Owner: Backend + QA/Infra + Security.
 
@@ -409,7 +409,7 @@ Aturan yang dipakai: PASS hanya dengan bukti prasyarat terselesaikan; usulan buk
 
 | ID | Status tercatat v0.2 | Bukti aktual di dokumen | Penilaian | Alasan |
 |---|---|---|---|---|
-| **R-01** | `NOT VERIFIED` | SAD L247: `Single GitLab project ... final repository path TBD`; TBD-05 open | **NOT VERIFIED** | Tidak ada URL/group/akses anggota. Tidak FAIL karena ketiadaan di docs bukan bukti repo tidak ada. |
+| **R-01** | `NOT VERIFIED` | SAD L247: `Single GitHub project ... final repository path TBD`; TBD-05 open | **NOT VERIFIED** | Tidak ada URL/group/akses anggota. Tidak FAIL karena ketiadaan di docs bukan bukti repo tidak ada. |
 | **R-02** | `PROPOSED - menunggu konfirmasi tim` | Integration L111/115: pnpm/Node LTS/Prisma/Docker Compose; `final confirmation team required`; versi eksak TBD | **PROPOSED - TEAM CONFIRMATION REQUIRED** | Usulan workspace bukan bukti pemakaian. |
 | **R-03** | `NOT VERIFIED` | Integration L115; DDD L181: spike sebelum migrasi; closing action: bukti clean clone dua developer — tidak ada | **NOT VERIFIED** | Tidak ada bukti reproduce PostgreSQL+Prisma migrate. |
 | **R-04** | `BLOCKED` | DDD L157/L181/L187: exclusion constraint PROPOSED, spike wajib, timezone OI-09, TBD-02 | **BLOCKED** | Spike konkurensi belum dijalankan; OI-26 open. |
@@ -446,7 +446,7 @@ Aturan yang dipakai: PASS hanya dengan bukti prasyarat terselesaikan; usulan buk
 6. **Backend + Frontend + Security: kunci kontrak API** — permission code per endpoint (API-12), DTO `bookingChannel` (API-13), assisted flow (API-10), idempotency matrix (API-14), error/pagination envelope (API-17), rate limit auth (API-11).
 7. **Security + Backend: tutup celah RBAC** (SEC-05, SEC-07) sebelum seed role & route guard.
 8. **Backend: operasionalkan scheduler & webhook** — grace persistence, lease/stale-lock, retry/backoff, correlation_id, raw-body/anti-replay/ack contract (C-01/C-02/C-06/C-07, H-01/H-02/H-03).
-9. **Backend + Frontend + group owner: buktikan toolchain** — pin versi, repo GitLab, satu green pipeline (R-01/02/03/09).
+9. **Backend + Frontend + group owner: buktikan toolchain** — pin versi, repo GitHub, satu green pipeline (R-01/02/03/09).
 10. **QA: tambah WP & test** — SM-19/SM-20, concurrency, staging fixtures, R-10 owner.
 11. **Team: rapikan dokumentasi** — Register v0.1→v0.2, SAD status string, handoff "superseded", API RBAC v0.1→v0.2, README duplikat, manifest handoff, FR/NFR registry.
 12. **Setelah semua gate relevan terpenuhi**, minta project owner memberi coding sign-off secara tertulis. Laporan ini menunggu review & persetujuan owner sebelum pekerjaan korektif dimulai.
@@ -472,3 +472,4 @@ Aturan yang dipakai: PASS hanya dengan bukti prasyarat terselesaikan; usulan buk
 *(3 temuan duplikat dari jalur review paralel digabung: NEW-C-03→PAY-05, NEW-C-05→PAY-02, NEW-I-07→SEC-06. Total temuan sebelum konsolidasi: 68.)*
 
 **Akhir laporan. Tidak ada dokumen atau repository yang diubah.**
+

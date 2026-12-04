@@ -1,4 +1,4 @@
-> Header: VMS / PROJECT OVERVIEW
+﻿> Header: VMS / PROJECT OVERVIEW
 > Footer: INFORMATIVE PROJECT DOCUMENT • 03 DEC 2026 • PAGE
 
 **PROJECT PROFILE**
@@ -462,7 +462,7 @@ Bagian ini merekam stack dan pembagian kerja yang saat ini menjadi konteks proye
 | **Database** | PostgreSQL | Database relasional untuk user, studio, booking/order, payment, inventory, credit ledger, logs, dan reporting. |
 | **ORM / data access** | Prisma | Pengelolaan schema dan akses database; desain model fisik ditetapkan di Stage 2. |
 | **UI components** | shadcn/ui | Library/component foundation untuk antarmuka frontend. |
-| **Source control / collaboration** | GitLab | Proyek berada dalam GitLab group PKLvmsproject. |
+| **Source control / collaboration** | GitHub | Proyek berada dalam akun GitHub AriAja17. |
 
 | **STATUS STACK**<br>Ini adalah stack yang sudah menjadi konteks rencana kerja proyek, bukan hasil technical architecture review final. Versi, library pendukung, hosting, CI/CD, dan konfigurasi deployment akan ditentukan pada Stage 2. |
 | --- |
@@ -564,15 +564,15 @@ Project Overview ini membantu pembaca memahami produk dan konteks tim. Dokumen i
 | Frontend Lead | [Diisi tim] | Belum disetujui |
 | QA / Test Lead | [Diisi tim] | Belum disetujui |
 
-**16 • PROJECT TEAM AND GITLAB WORKSPACE**
+**16 • PROJECT TEAM AND GITHUB WORKSPACE**
 
-# **16. Konteks Tim, Repository, dan Kolaborasi GitLab**
+# **16. Konteks Tim, Repository, dan Kolaborasi GitHub**
 
 Bagian ini melengkapi gambaran produk dengan konteks kerja tim yang berasal dari diskusi bersama mentor dan kesepakatan tim. Status “dipilih” menunjukkan keputusan yang telah disampaikan; status “usulan” berarti pola kerja yang disarankan dan masih perlu disepakati/diatur saat repository disiapkan.
 
 ## **16.1 Struktur aplikasi dan repository**
 
-Tim memilih model monorepo: satu project repository GitLab memuat tiga bagian aplikasi yang sejak awal disebut mentor, yaitu API, landing page, dan dashboard. Model ini menyatukan riwayat perubahan serta memudahkan koordinasi lintas aplikasi. Nama project repository di dalam group belum dikonfirmasi pada dokumen ini.
+Tim memilih model monorepo: satu project repository GitHub memuat tiga bagian aplikasi yang sejak awal disebut mentor, yaitu API, landing page, dan dashboard. Model ini menyatukan riwayat perubahan serta memudahkan koordinasi lintas aplikasi. Nama project repository di bawah akun GitHub belum dikonfirmasi pada dokumen ini.
 
 | **Bagian aplikasi** | **Teknologi / fungsi** | **Ownership** |
 | --- | --- | --- |
@@ -583,22 +583,22 @@ Tim memilih model monorepo: satu project repository GitLab memuat tiga bagian ap
 
 **Contoh pemetaan folder yang direkomendasikan (belum diklaim sebagai struktur repository yang sudah dibuat):**
 
-studio-vms/<br>├── apps/<br>│ ├── api/<br>│ ├── landing-page/<br>│ └── dashboard/<br>├── docs/<br>└── .gitlab-ci.yml (jika pipeline disiapkan)
+studio-vms/<br>├── apps/<br>│ ├── api/<br>│ ├── landing-page/<br>│ └── dashboard/<br>├── docs/<br>└── .github/workflows/spike.yml (jika pipeline disiapkan)
 
 | **STATUS STRUKTUR REPOSITORY**<br>Monorepo sudah dipilih. Susunan folder di atas adalah rekomendasi implementasi untuk memetakan api, landing page, dan dashboard ke satu repository; penamaan akhir, package manager/workspaces, dan konfigurasi local environment akan diputuskan saat Stage 2/setup. |
 | --- |
 
-## **16.2 GitLab Group dan kepemilikan**
+## **16.2 GitHub owner dan kepemilikan**
 
 | **Item** | **Informasi proyek** |
 | --- | --- |
-| **GitLab Group** | PKLvmsproject |
-| **Group URL** | https://gitlab.com/PKLvmsproject |
+| **GitHub owner** | AriAja17 |
+| **Group URL** | https://github.com/AriAja17 |
 | **Group ownership** | Saat ini group dimiliki/diadministrasikan oleh Frontend Developer. Pengaturan ini diterima oleh tim dan tidak mengubah pembagian ownership pekerjaan backend/frontend. |
 | **Project repository** | Satu repository monorepo akan ditempatkan di dalam group tersebut; nama/path project belum dikonfirmasi. |
 | **Anggota pengembang** | 2 orang: Backend Developer (Ari) dan Frontend Developer ([nama frontend developer - diisi tim]). Mentor memberi arahan dan memvalidasi kebutuhan. |
 
-Group Owner adalah kewenangan administratif di GitLab. Tanggung jawab teknis tetap mengikuti pembagian kerja tim; Backend Developer tidak harus menjadi Group Owner agar dapat mengembangkan API selama level akses project yang diberikan mencukupi.
+Owner adalah kewenangan administratif di GitHub. Tanggung jawab teknis tetap mengikuti pembagian kerja tim; Backend Developer tidak harus menjadi Owner agar dapat mengembangkan API selama level akses project yang diberikan mencukupi.
 
 ## **16.3 Pembagian tanggung jawab dua anggota**
 
@@ -624,19 +624,19 @@ Tim memilih untuk mengintegrasikan implementasi RBAC dari repository milik Front
 
 - Tidak menyalin seluruh repository secara otomatis: komponen contoh yang tidak diperlukan perlu ditinjau, dan perubahan schema harus digabungkan secara terencana.
 
-## **16.5 Usulan workflow kolaborasi GitLab**
+## **16.5 Usulan workflow kolaborasi GitHub**
 
-Workflow berikut merupakan usulan praktis untuk tim dua orang berdasarkan keinginan menggunakan GitLab sebagai lingkungan kolaborasi. Pengaturan branch protection, approval, dan pipeline perlu diterapkan/ditinjau oleh Group Owner pada saat repository disiapkan.
+Workflow berikut merupakan usulan praktis untuk tim dua orang berdasarkan keinginan menggunakan GitHub sebagai lingkungan kolaborasi. Pengaturan branch protection, approval, dan pipeline perlu diterapkan/ditinjau oleh Owner pada saat repository disiapkan.
 
 | **Tahap** | **Praktik yang disarankan** |
 | --- | --- |
-| **1. Issue** | Setiap pekerjaan dicatat sebagai GitLab Issue dengan tujuan, scope, owner, dependency, dan acceptance criteria. |
+| **1. Issue** | Setiap pekerjaan dicatat sebagai GitHub Issue dengan tujuan, scope, owner, dependency, dan acceptance criteria. |
 | **2. Branch** | Buat branch khusus untuk satu pekerjaan dari main; contoh: feat/api-studio-management, feat/dashboard-booking, feat/landing-studio-catalog, fix/booking-overlap. |
 | **3. Development** | Developer mengerjakan area ownership masing-masing, menjalankan lint/test/build yang relevan, dan menghindari perubahan lintas area tanpa koordinasi. |
 | **4. Merge Request** | Buka MR menuju main, tautkan Issue, jelaskan perubahan, risiko, bukti testing, dan dampak API/database. |
 | **5. Cross-review** | Anggota lain meninjau perubahan. Perubahan API yang berdampak ke frontend harus dikomunikasikan dan API contract diperbarui. |
 | **6. Pipeline & merge** | Jalankan pemeriksaan otomatis (lint, test, build) sesuai aplikasi yang berubah. Merge dilakukan setelah review dan checks lulus. |
-| **7. Main branch** | Rekomendasi: lindungi main dan hindari direct push. Gunakan MR sebagai jalur integrasi utama; konfigurasi aktual mengikuti kemampuan GitLab project/group. |
+| **7. Main branch** | Rekomendasi: lindungi main dan hindari direct push. Gunakan PR sebagai jalur integrasi utama; konfigurasi aktual mengikuti kemampuan GitHub repository/owner. |
 
 Pola branch sederhana lebih cocok daripada workflow yang terlalu berat untuk dua pengembang. Nama branch, aturan commit (misalnya Conventional Commits), jumlah reviewer, dan aturan merge final masih perlu disepakati bersama.
 
@@ -648,7 +648,7 @@ Pola branch sederhana lebih cocok daripada workflow yang terlalu berat untuk dua
 | **Local PostgreSQL** | PostgreSQL digunakan sebagai database. Cara menjalankan local database (misalnya Docker Compose atau instalasi lokal) belum diputuskan. |
 | **Environment secrets** | Setiap developer sebaiknya memakai file environment lokal; repository hanya menyimpan contoh variable tanpa credential asli. Detail nama variable dan secret storage ditetapkan pada setup. |
 | **Prisma migrations** | Migration dan perubahan schema harus dikomunikasikan, direview, dan masuk Git bersama code yang menggunakannya. |
-| **CI/CD** | Pipeline GitLab untuk lint, tests, dan builds direncanakan sebagai quality check; konfigurasi dan runner belum ditetapkan. |
+| **CI/CD** | Pipeline GitHub untuk lint, tests, dan builds direncanakan sebagai quality check; konfigurasi dan runner belum ditetapkan. |
 | **API documentation** | Kontrak API harus terdokumentasi dan konsisten dengan frontend; tool/format final akan dipilih pada Stage 2. |
 
 ## **16.7 Status kerja sama dan keputusan yang masih terbuka**
@@ -656,19 +656,19 @@ Pola branch sederhana lebih cocok daripada workflow yang terlalu berat untuk dua
 | **Topik** | **Status** |
 | --- | --- |
 | **Tema proyek** | Diputuskan: aplikasi untuk mengelola penyewaan studio. |
-| **GitLab Group** | Diputuskan: kepemilikan administratif GitLab Group berada pada Frontend Developer. |
+| **GitHub owner** | Diputuskan: kepemilikan administratif GitHub owner berada pada Frontend Developer. |
 | **Repository model** | Diputuskan: monorepo, satu project repository untuk API, landing page, dan dashboard. |
 | **RBAC integration** | Diputuskan: integrasi RBAC langsung ke backend NestJS VMS dari repository RBAC milik Frontend Developer. |
 | **Team ownership** | Diputuskan: Backend Developer memegang backend/API; Frontend Developer memegang frontend landing page dan dashboard. |
 | **Repo project name/path** | Belum dikonfirmasi. |
-| **GitLab member access level** | Belum dikonfirmasi untuk masing-masing anggota. |
-| **Branch protection, MR approval, CI runners** | Usulan workflow; perlu dikonfigurasi oleh Group Owner dan disepakati tim. |
+| **GitHub member access level** | Belum dikonfirmasi untuk masing-masing anggota. |
+| **Branch protection, MR approval, CI runners** | Usulan workflow; perlu dikonfigurasi oleh Owner dan disepakati tim. |
 | **Node/package manager, Docker/local database setup** | Belum diputuskan; dibahas pada Stage 2/setup. |
 
-| **JANGAN CAMPURKAN KEPUTUSAN DENGAN USULAN**<br>Monorepo, integrasi RBAC langsung ke API, GitLab group yang digunakan, dan pembagian backend/frontend berasal dari keputusan tim. Detail branch protection, tooling monorepo, Docker, package manager, dan pipeline di atas adalah usulan/setup items sampai disetujui serta diterapkan. |
+| **JANGAN CAMPURKAN KEPUTUSAN DENGAN USULAN**<br>Monorepo, integrasi RBAC langsung ke API, GitHub account yang digunakan, dan pembagian backend/frontend berasal dari keputusan tim. Detail branch protection, tooling monorepo, Docker, package manager, dan pipeline di atas adalah usulan/setup items sampai disetujui serta diterapkan. |
 | --- |
 
-*Riwayat revisi: v1.1 (3 Desember 2026) - melengkapi mandat mentor, konteks PKL, struktur monorepo, GitLab group/workflow, pembagian ownership dua developer, dan rencana integrasi RBAC.*
+*Riwayat revisi: v1.1 (3 Desember 2026) - melengkapi mandat mentor, konteks PKL, struktur monorepo, GitHub account/workflow, pembagian ownership dua developer, dan rencana integrasi RBAC.*
 
 Riwayat revisi: v1.2 (3 Desember 2026) - pembaruan walk-in assisted booking, tier cancellation, timer DP dan resource hold, Child Booking studio sama, granularity jam mulai, alokasi pembayaran, label NFR, dan usulan prioritas fase. SRS v1.2 Candidate tetap belum disetujui/belum baselined.
 
@@ -678,6 +678,8 @@ Riwayat revisi: v1.4 (3 Desember 2026) - mengintegrasikan 18 jawaban Product Own
 
 Riwayat revisi: v1.5 (3 Desember 2026) - sinkronisasi hasil technical review Stage 2: alokasi DP langsung dan ABOVE_DP proporsional masih usulan 1.267, atribusi fee_share masih usulan 1.268, definisi provider_initiated_at usulan 1.269, pemindahan edge-case payment ke Fase A usulan 1.270, pemisahan MFA Fase D usulan 1.271, serta referensi NFR cross-cutting dan SRS v1.4 Candidate. Dokumen tetap belum disetujui/belum baselined.
 Riwayat revisi: v1.5 (pembaruan 4 Desember 2026) - propagasi persetujuan Project Owner (Ari) atas seluruh 21 rekomendasi Bagian A: 1.261, 1.267-1.274, PAY-01/OI-33, OI-39, OI-40/API-15, PAY-06, OI-01, OI-04/05, OI-12/13, OI-32, RT-001/016/018/019. OI-33/OI-39/OI-40 ditutup; keputusan 1.254-1.266 tidak diubah; status paket tetap belum disetujui sebagai baseline/belum baselined.
+
+Riwayat revisi: v1.5 (pembaruan hosting 4 Desember 2026) - seluruh referensi repository/workflow diperbarui dari GitLab ke GitHub sesuai arahan Project Owner setelah migrasi remote. Perubahan ini bersifat administratif pada lokasi repository/CI dan TIDAK mengubah keputusan bisnis, status dokumen, maupun isi persetujuan 4 Desember 2026.
 
 **APPENDIX • GLOSSARY**
 
@@ -707,3 +709,6 @@ Stage 2 technical review Open Items baru: OI-33 Gateway Fee per Child Booking (D
 | **Super Admin** | Role system-level untuk pengelolaan sistem dan governance tingkat tertinggi. |
 | **Staff** | Role petugas operasional studio. |
 | **Technical Logs** | Log aplikasi/teknis untuk debugging, monitoring, dan incident investigation; berbeda dari Audit Log. |
+
+
+

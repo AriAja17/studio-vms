@@ -1,4 +1,4 @@
-VMS STAGE 2 - AI AGENT HANDOFF PACK v0.1
+﻿VMS STAGE 2 - AI AGENT HANDOFF PACK v0.1
 Tanggal: 3 Desember 2026
 
 TUJUAN
@@ -31,7 +31,7 @@ ARAHAN UNTUK AI AGENT
 
 CODING READINESS
 Coding Fase A baru boleh dinyatakan dimulai setelah tim mengonfirmasi prasyarat yang relevan pada bagian 9 VMS_Technical_Implementation_Plan_v0_1.docx, termasuk:
-- GitLab repository/project path dan akses tim.
+- GitHub repository/project path dan akses tim.
 - Node/runtime, package manager, workspace dan layout monorepo.
 - PostgreSQL lokal serta workflow Prisma migration yang reproducible.
 - Review entity model, primary/foreign keys, transaksi/concurrency dan timezone.
@@ -39,10 +39,11 @@ Coding Fase A baru boleh dinyatakan dimulai setelah tim mengonfirmasi prasyarat 
 - Permission RBAC Fase A dan critical permission handling.
 - Nominal/konfigurasi DP uji aman dan Gateway sandbox provider.
 - Email test strategy untuk verifikasi akun dan assisted booking.
-- GitLab issue/branch/MR/review/CI workflow.
+- GitHub issue/branch/PR/review/CI workflow.
 - QA test environment serta strategi test data.
 
 Open Items yang tidak memblokir Fase A boleh tetap terbuka bila memiliki owner, dampak, dan target fase yang jelas. Item yang memengaruhi implementasi aktual harus diselesaikan atau disediakan keputusan sementara yang disetujui sebelum coding pada fitur tersebut.
 
 STATUS
 Seluruh dokumen SRS, Overview, SAD, dan dokumen desain teknis dalam paket ini masih Candidate / belum disetujui / belum baselined sesuai statusnya. Paket ini adalah handoff untuk technical review, bukan coding authorization.
+

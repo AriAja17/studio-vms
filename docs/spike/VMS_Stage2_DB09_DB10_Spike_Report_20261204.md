@@ -1,9 +1,14 @@
-# VMS Stage 2 — DB-09 and DB-10 Technical Spike Report
+﻿# VMS Stage 2 — DB-09 and DB-10 Technical Spike Report
 
 **Tanggal:** 4 Desember 2026
 **Jenis:** Technical spike — evidence gathering only
 **Status akhir:** TIDAK DAPAT DIJALANKAN (prasyarat environment/repository tidak tersedia)
 **Coding gate:** TETAP TERTUTUP. R-03/R-04/R-09 tidak dinyatakan PASS.
+
+> Catatan pembaruan 4 Desember 2026: seluruh referensi repository/CI pada
+> laporan ini telah diselaraskan ke GitHub mengikuti arahan Project Owner setelah
+> remote dipindah dari GitLab. Fakta inspecti awal (belum ada repository,
+> scaffold, atau remote) tetap merupakan kondisi saat laporan ini dibuat.
 
 ---
 
@@ -19,8 +24,8 @@
 | `.git` di root | `False` |
 | Branch `spike/db09-db10-integrity` | **Tidak dibuat** (tidak ada repository; instruksi branch hanya berlaku jika Git terinisialisasi) |
 | Commit hash | Tidak ada |
-| GitLab remote | Tidak ada |
-| Scaffold proyek | Tidak ada — tidak ada `package.json`, lockfile, `schema.prisma`, `.gitlab-ci.yml`, `docker-compose.yml`, atau file `.ts/.js/.sql` di root maupun subfolder |
+| GitHub remote | Tidak ada |
+| Scaffold proyek | Tidak ada — tidak ada `package.json`, lockfile, `schema.prisma`, `.github/workflows/spike.yml`, `docker-compose.yml`, atau file `.ts/.js/.sql` di root maupun subfolder |
 | Isi root | 20 file Markdown/JSON, semuanya dokumentasi (0 subfolder) |
 
 ### Toolchain
@@ -126,7 +131,7 @@ Tidak ada `prisma validate`, `prisma generate`, `prisma migrate`, atau CI comman
 
 ## 8. Clean-clone evidence
 
-**Tidak dilakukan.** Tidak ada GitLab remote, tidak ada repository, tidak ada branch, tidak ada commit, tidak ada lockfile. Sesuai instruksi, tidak ada klaim clean-clone.
+**Tidak dilakukan.** Tidak ada GitHub remote, tidak ada repository, tidak ada branch, tidak ada commit, tidak ada lockfile. Sesuai instruksi, tidak ada klaim clean-clone.
 
 ---
 
@@ -140,7 +145,7 @@ Tidak ada `prisma validate`, `prisma generate`, `prisma migrate`, atau CI comman
 
 | Blocker | Dampak | Owner |
 |---|---|---|
-| Tidak ada Git repository / GitLab remote | Tidak bisa branch, commit, push, clean clone, atau CI | Team + group owner |
+| Tidak ada Git repository / GitHub remote | Tidak bisa branch, commit, push, clean clone, atau CI | Team + group owner |
 | Tidak ada project scaffold / lockfile / Prisma schema | Tidak bisa validate/generate/migrate/test | Backend + Frontend |
 | pnpm tidak terpasang dan versi toolchain belum dipin | R-02 tetap PROPOSED | Team |
 | PostgreSQL client/server tidak tersedia; port 5432 tertutup | Semua test DB dan migrasi BLOCKED | Backend + Infra |
@@ -149,7 +154,7 @@ Tidak ada `prisma validate`, `prisma generate`, `prisma migrate`, atau CI comman
 | OI-26 tetap Open; desain reservasi satu tabel baru PROPOSED | Tidak boleh ditutup sebelum spike evidence | Backend + QA |
 
 ### Smallest prerequisite setup yang disarankan (belum dilakukan)
-1. Inisialisasi repository GitLab + clone lokal; buat branch `spike/db09-db10-integrity`.
+1. Inisialisasi repository GitHub + clone lokal; buat branch `spike/db09-db10-integrity`.
 2. Scaffold minimal NestJS + Prisma dengan versi Node LTS, pnpm, dan Prisma yang **dipin**, disertai lockfile.
 3. Siapkan PostgreSQL lokal disposable (Docker Compose atau install) dengan kredensial development saja; `.env` tidak memakai data produksi.
 4. Tulis schema spike untuk `resource_reservations` (exclusion constraint `btree_gist`, buffer 2 jam) dan `payment_allocations` (CHECK XOR), lalu buat migrasi SQL reviewable.
@@ -166,10 +171,11 @@ Tidak ada `prisma validate`, `prisma generate`, `prisma migrate`, atau CI comman
 | DB-10 feasibility | **BLOCKED** | Tidak ada DB/migrasi untuk menguji CHECK XOR |
 | R-03 (local PostgreSQL + Prisma reproducible) | **BLOCKED** | Tidak ada clean-clone/migration evidence; server/client absen |
 | R-04 (data model + concurrency spike) | **BLOCKED** | Spike tidak dijalankan; OI-26 tetap Open |
-| R-09 (GitLab CI evidence) | **BLOCKED** | Tidak ada repository/remote/pipeline |
+| R-09 (GitHub Actions evidence) | **BLOCKED** | Tidak ada repository/remote/pipeline |
 
 **Tidak ada item yang PASS, FAIL, atau NOT VERIFIED dari eksekusi spike — semua BLOCKED karena prasyarat tidak tersedia. Coding gate tetap tertutup. Persetujuan bisnis 4 Des 2026 tidak berubah oleh laporan ini.**
 
 ---
 
 **Akhir laporan. Tidak ada dokumen proyek, kode, atau environment yang diubah.**
+

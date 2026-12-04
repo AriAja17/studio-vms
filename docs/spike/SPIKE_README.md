@@ -1,11 +1,11 @@
-# DB-09 / DB-10 technical spike — scaffold and evidence harness
+﻿# DB-09 / DB-10 technical spike — scaffold and evidence harness
 
 **Status:** technical setup and spike only. **Coding gate: CLOSED.**
 **Branch:** `spike/db09-db10-integrity`
 **Remote:** `https://github.com/AriAja17/studio-vms.git` — branch
 `spike/db09-db10-integrity`. GitHub Actions `spike-verify` terverifikasi
 **completed successfully** (job `verify`). Clean-clone dari remote GitHub
-terverifikasi 8/8 test PASS. `.gitlab-ci.yml` sudah dihapus setelah migrasi.
+terverifikasi 8/8 test PASS. Konfigurasi CI lama (sebelum migrasi) sudah dihapus.
 
 This repository contains a minimal NestJS + Prisma scaffold, a reviewed SQL
 migration and automated tests for two database integrity questions:
@@ -60,3 +60,4 @@ secret or data is used. `.tmp/` and `.env` are git-ignored.
 - `apps/api/src` contains only a health endpoint; it is not an application feature.
 - R-03, R-04 and R-09 remain evidence-gated. Passing these tests does not open
   the coding gate or close OI-26 by itself.
+
