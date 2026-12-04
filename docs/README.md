@@ -34,6 +34,7 @@ Status paket tetap **Candidate for Technical Review**. Coding gate tertutup.
 - [Post-Revision Technical Review v0.2](decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md)
 - [Clarification Register v0.1](decisions/VMS_Stage2_Clarification_Register_v0_1.md)
 - [Recommendation Register v0.1](decisions/VMS_Stage2_Recommendation_Register_v0_1.md)
+- [R-05 / R-06 Team Contract Review Pack v0.1](decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md) — PROPOSED, menunggu sign-off Backend/Frontend/QA
 
 ## `sources/` — sumber read-only / arsip
 
