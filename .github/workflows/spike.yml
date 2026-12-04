@@ -1,0 +1,24 @@
+name: spike-verify
+
+on:
+  push:
+    branches: [spike/db09-db10-integrity]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.5.0
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:validate
+      - run: npm run prisma:generate
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:spike
