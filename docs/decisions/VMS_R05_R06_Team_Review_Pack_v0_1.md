@@ -1,18 +1,18 @@
 # VMS R-05 / R-06 Team Contract Review Pack v0.1
 
-**Status:** PROPOSED — awaiting written sign-off from Backend Developer, Frontend Developer and QA/Test Lead.
-**Branch:** `review/r05-r06-team-contracts`
+**Status:** APPROVED — R-05 and R-06 team review complete, 4 Desember 2026.
+**Revisi:** v0.1.1 — 4 Desember 2026 — approval record ditambahkan; konten teknis tidak diubah.
+**Branch:** `review/r05-r06-team-contracts` saat penyusunan; amandemen approval dicatat di branch kerja saat ini tanpa branch baru.
 **Scope:** documentation and technical coordination only. No production implementation. No coding gate opening.
 **Business baseline:** Project Owner approvals of 4 December 2026 remain unchanged.
 
-> This file is a work in progress being populated from the authoritative Stage 2 documents.
-> No section below constitutes team approval until the sign-off table is completed by the actual reviewer.
+> Ini adalah catatan hasil review tim, bukan persetujuan coding. Isi teknis (endpoint, permission, business rules, technical defaults, dan Open Items) tidak diubah oleh amandemen approval 4 Desember 2026. Formulir/tanda tangan formal tidak diperlukan.
 
 ---
 
 ## 1. Executive summary
 
-This pack consolidates the Phase A API contract (R-05) and Phase A RBAC permission mapping (R-06) for review by Backend Developer, Frontend Developer and QA/Test Lead. It is a **review package only**: no endpoint, permission grant, business rule or implementation is approved by this document. R-05 and R-06 remain **BLOCKED** until the three technical reviewers provide actual written sign-off in §9 (`docs/design/VMS_Technical_Implementation_Plan_v0_2.md:190-191`; `docs/decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md:416-417`). The coding gate remains CLOSED.
+This pack consolidates the Phase A API contract (R-05) and Phase A RBAC permission mapping (R-06) for review by Backend Developer, Frontend Developer and QA/Test Lead. Team agreement was confirmed to the Project Owner on **2026-12-04**, so R-05 and R-06 are now **PASS / APPROVED — Team Review Complete** (§9); formal signatures were not required. This approval covers the review pack only: it does not approve an endpoint, permission grant, business rule, proposed technical default or production implementation, and it does not close any unresolved Open Item in §8. The coding gate remains CLOSED (`docs/design/VMS_Technical_Implementation_Plan_v0_2.md:190-191`; `docs/decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md:418-419`).
 
 Key results:
 
@@ -63,7 +63,7 @@ Source for this section: `docs/design/VMS_API_Specification_v0_2.md` (hereafter 
 | PROPOSED — needs Security/Backend agreement | Rate-limit scope per-IP; numeric thresholds unresolved (OI-37) | `API:74`, `API:351`, `API:370` |
 | PROPOSED — needs Backend/QA review | Storage/serialization conversion for timestamps (OI-09) | `API:65` |
 
-**Recommended defaults (not team decisions):** use `/api/v1` path versioning; use the `{data, meta:{page,pageSize,total}}` envelope; use the single error envelope; keep the proposed idempotency matrix with time-bound field refresh; and keep DR-AUTH-01 as the working default while the token alternative stays open. Trade-off: path versioning and a single envelope are easy for two developers to implement consistently, but deprecation policy and cursor pagination are deferred; the cookie default simplifies revocation and immediate permission changes but requires CSRF handling, while tokens ease CORS but complicate revocation. These recommendations must be signed off, not treated as approved.
+**Recommended defaults (not team decisions):** use `/api/v1` path versioning; use the `{data, meta:{page,pageSize,total}}` envelope; use the single error envelope; keep the proposed idempotency matrix with time-bound field refresh; and keep DR-AUTH-01 as the working default while the token alternative stays open. Trade-off: path versioning and a single envelope are easy for two developers to implement consistently, but deprecation policy and cursor pagination are deferred; the cookie default simplifies revocation and immediate permission changes but requires CSRF handling, while tokens ease CORS but complicate revocation. These recommendations remain PROPOSED and are not treated as approved by the R-05/R-06 team review; no signature requirement is attached to this approval record.
 
 ### 2.2 API conventions (consolidated)
 
@@ -292,7 +292,7 @@ Advanced hash-chain, integrity verification, retention/partitioning, immutable s
 | 5 | Critical permission behavior matches the SRS exactly | **PARTIAL** | Six canonical names preserved (`SRS:359`; `RBAC:104`, `:174`); Fase A-C direct Super Admin + Audit Log + no approval workflow (`SRS:361`; `RBAC:182`). **Conflict:** fail-closed audit append is recorded as a decision at `CR:65` but still PROPOSED at `API:330`. |
 | 6 | Fase B/C/D endpoints are not included in Phase A scope | **PASS** | API §4 phase column excludes Store Credit, cancellation/reschedule, day-of operations, notifications, reports, audit-log read and RBAC-request endpoints (`API:148-197`). `GET /refund-cases?status=MANUAL_ACTION_REQUIRED` is the approved Fase A manual queue (`1.270`, `API:180`) and is intentionally included. |
 | 7 | Payment and assisted-booking contracts preserve approved business decisions | **PASS with note** | Two-step payment, provider acceptance, assisted Customer sequence, no embedded Customer, no Fase A `storeCreditApplied`, gross-to-net and OI-39 are preserved (`API:107`, `:141`, `:165-166`, `:271`, `:278`, `:294-296`, `:372`). Order response field-set conflict is recorded in §2.4 and §8. |
-| 8 | No unresolved technical proposal is silently marked as approved | **PARTIAL** | DR-AUTH-01, pagination envelope, error envelope, idempotency, numeric rate limits, timestamp conversion and fail-closed audit are explicitly marked PROPOSED/REVIEW ITEM. The fail-closed status conflict must be resolved before sign-off. |
+| 8 | No unresolved technical proposal is silently marked as approved | **PARTIAL** | DR-AUTH-01, pagination envelope, error envelope, idempotency, numeric rate limits, timestamp conversion and fail-closed audit are explicitly marked PROPOSED/REVIEW ITEM. The fail-closed status conflict remains unresolved and must be resolved before implementation of critical permission changes. |
 
 API §4 ↔ RBAC §5 consistency: the endpoint-to-permission mapping is an approved **technical mapping**, not a PO grant; ownership/scope guards remain mandatory (`API:201-205`, `:324`; `RBAC:221`, `:223`). No role title is treated as authority.
 
@@ -309,30 +309,32 @@ API §4 ↔ RBAC §5 consistency: the endpoint-to-permission mapping is an appro
 | OI-09 | Timestamp storage/serialization and Asia/Jakarta boundary conversion | Agree storage/serialization technical rule; business timezone already approved | Backend | OPEN |
 | OI-01 | DP configuration validation boundaries | Resolve fixed/percentage DP validation before DP config endpoints are accepted | Finance/PO + Backend | OPEN |
 | OI-03 | Payment provider status mapping, including `EXPIRED` and refund schedules | Map internal status to provider status; `EXPIRED` addition already a technical decision to apply | PO/Finance + Backend | OPEN |
-| AUDIT-01 | Fail-closed audit append: `CR:65` decision vs `API:330` PROPOSED label | Align status wording and test requirement before R-06 sign-off | Security + Backend + PO | CONFLICT |
+| AUDIT-01 | Fail-closed audit append: `CR:65` decision vs `API:330` PROPOSED label | Align status wording and test requirement; not closed by R-06 team approval | Security + Backend + PO | CONFLICT |
 | SCOPE-01 | Exact authority for `booking:cancel:manage`, `payment:refund:manage`, `store-credit:adjust`, and composite `payment:initiate + operations scope` | Record as seed-basis boundary detail; do **not** reopen approved OI-13 | Operations + Backend + QA | Technical detail open |
-| R-05 | Written agreement of API provider/consumer contract and error handling | Complete §9 sign-off | Backend + Frontend + QA | BLOCKED |
-| R-06 | Written agreement of RBAC mapping and critical handling | Complete §9 sign-off | Backend + QA (+ Security review) | BLOCKED |
+| R-05 | Written agreement of API provider/consumer contract and error handling | See §9 approval record | Backend + Frontend + QA | PASS / APPROVED — Team Review Complete |
+| R-06 | Written agreement of RBAC mapping and critical handling | See §9 approval record | Backend + QA (+ Security review) | PASS / APPROVED — Team Review Complete |
 | R-09 | Branch protection / PR review / pipeline process | Separate team process item, not a blocker for this pack content | Group Owner + team | NOT VERIFIED |
 
 Approved business decisions are not reopened here: 1.261, 1.267–1.274, PAY-01/OI-33, OI-39, OI-40/API-15/PAY-06, OI-12 and OI-13 remain as approved on 4 December 2026 (`SRS:19`, `CR:104-109`, `CR:33-34`).
 
-## 9. Team review / sign-off
+## 9. Team review / approval record
 
-No approval is implied by this document. Each reviewer must confirm in writing.
+Approval evidence: team agreement confirmed to the Project Owner on **2026-12-04**. Formal signatures were not required.
 
-| Reviewer | Required confirmation | Name | Date | Status / notes |
-|---|---|---|---|---|
-| Backend Developer | API provider contract and permission enforcement | _blank_ | _blank_ | _blank_ |
-| Frontend Developer | API consumer contract, request/response compatibility, and error handling | _blank_ | _blank_ | _blank_ |
-| QA/Test Lead | Contract testability, authorization cases, and critical negative cases | _blank_ | _blank_ | _blank_ |
-| Project Owner | Only business-rule changes or deviations, if any | _blank_ | _blank_ | _blank_ |
+| Reviewer / authority | Confirmation recorded | Status |
+|---|---|---|
+| Backend Reviewer | API provider contract and permission enforcement | AGREED |
+| Frontend Reviewer | API consumer contract, request/response compatibility, and error handling | AGREED |
+| QA/Test Lead | Contract testability, authorization cases, and critical negative cases | AGREED |
+| Project Owner | Team agreement confirmed to the Project Owner on 2026-12-04 | APPROVED |
 
-R-05 and R-06 remain **BLOCKED** until all three technical reviewers above provide actual written sign-off. The Project Owner row is not a general approval gate; it is only for recording business-rule changes or deviations.
+R-05 and R-06 are **PASS / APPROVED — Team Review Complete**. This record approves the review pack only; it does not resolve the Open Items in §8 (including OI-25, OI-12/OI-13 and AUDIT-01), does not approve PROPOSED technical defaults, and does not open the coding gate. No individual reviewer names were invented and no signed forms were requested.
+
+Catatan sign-off: untuk sisi Backend, sign-off Backend dan QA/Test Lead dilakukan oleh **Owner**. Sign-off Frontend tetap milik **Frontend Developer** dan tidak diisi di dokumen ini serta tidak dianggap sebagai Owner. Tidak ada tabel tanda tangan formal yang diisi; tabel approval di atas tetap apa adanya.
 
 ## 10. Concise review checklist
 
-Reviewers can use this checklist without reading the entire Stage 2 package:
+Reviewers can use this checklist without reading the entire Stage 2 package. The unchecked items and the PARTIAL/OPEN findings in §7–§8 are intentionally left unresolved; team approval of this pack does not close them.
 
 - [ ] Every protected Phase A endpoint has an explicit authorization rule.
 - [ ] Every permission code used exists in the approved catalogue, or is explicitly marked as a missing technical proposal.
@@ -345,3 +347,10 @@ Reviewers can use this checklist without reading the entire Stage 2 package:
 - [ ] `storeCreditApplied` is absent from the Fase A Order response.
 - [ ] Client-supplied `bookingChannel` cannot grant authorization.
 - [ ] Critical changes are Super Admin direct-only for Fase A-C, audited, cache-invalidated, and protected by last-admin rule.
+
+## 11. Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| v0.1 | 4 Desember 2026 | Initial review pack compiled from the authoritative Stage 2 documents. |
+| v0.1.1 | 4 Desember 2026 | Approval record added (§9); R-05/R-06 set to PASS / APPROVED — Team Review Complete (§1, §8). Endpoint inventory, permission mapping, business rules, defaults and Open Items unchanged. No commit/push or GitHub write was performed for this amendment. |

@@ -1,0 +1,56 @@
+﻿=== WORKFLOW / DOK SINKRONISASI — audit read-only ===
+Tanggal: 2026-12-04 12:31:16
+Branch: spike/db09-db10-integrity
+
+--- git status -sb (sebelum commit) ---
+## spike/db09-db10-integrity...origin/spike/db09-db10-integrity [ahead 1, behind 2]
+ M AGENTS.md
+ M README.md
+ M apps/api/AGENTS.md
+ M docs/AGENTS.md
+ M docs/README.md
+ M docs/core/README_VMS_Stage2_v0_2.md
+ M docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md
+ M docs/decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md
+ M docs/decisions/VMS_Stage2_Recommendation_Register_v0_1.md
+ M docs/design/VMS_Stage2_Technical_Document_Register_v0_2.md
+ M docs/design/VMS_Technical_Implementation_Plan_v0_2.md
+ M docs/spike/SPIKE_README.md
+?? docs/core/STATE.md
+?? docs/core/WORKFLOW.md
+?? docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md
+?? evidence/07-workflow-sync-audit.log
+
+--- tautan Markdown relatif ---
+All relative markdown links resolve
+
+--- grep kalimat lama / status usang (docs) ---
+docs\core\README_VMS_Stage2_v0_2.md:7: KEPUTUSAN BAGIAN A: Disetujui Project Owner (Ari) 4 Des 2026 (1.261, 1.267-1.274 dan OI terkait, termasuk OI-33/39/40 yang ditutup). Status paket tetap CANDIDATE / belum menjadi baseline; R-01..R-10 tetap evidence-based dan coding gate tetap tertutup.
+docs\core\README_VMS_Stage2_v0_2.md:97: PENGGUNAAN UNTUK AI AGENT
+docs\decisions\VMS_Stage2_PostRevision_Technical_Review_v0_2.md:26: - **Coding gate tetap tertutup.**
+docs\sources\README_Documentation_Pack.md:5: **Keputusan Bagian A:** Disetujui Project Owner (Ari) 4 Des 2026 (1.261, 1.267-1.274, OI-01/04/05/12/13/32/33/39/40, PAY-01/PAY-06, RT-001/016/018/019; OI-33/39/40 ditutup). Status paket tetap Candidate / belum menjadi baseline dan coding gate tetap tertutup.
+docs\sources\README_Source_Content.md:32: - Lembar jawaban Product Owner Stage 1 disertakan di folder sources_read_only sebagai bukti sumber dan tidak diubah.
+docs\sources\README_Source_Content.md:89: PENGGUNAAN UNTUK AI AGENT
+docs\spike\VMS_Stage2_DB09_DB10_Spike_Report_20261204.md:176: **Tidak ada item yang PASS, FAIL, atau NOT VERIFIED dari eksekusi spike — semua BLOCKED karena prasyarat tidak tersedia. Coding gate tetap tertutup. Persetujuan bisnis 4 Des 2026 tidak berubah oleh laporan ini.**
+AGENTS.md:89: 8. **Coding gate tetap tertutup** untuk pekerjaan dokumentasi/spike. Dilarang
+Catatan: temuan di docs/sources/ = arsip read-only; temuan di docs/core/README... baris 7 dan docs/decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md:26 = catatan historis 3-4 Des 2026; docs/spike/...Spike_Report_20261204.md:176 = bukti historis; AGENTS.md:89 = aturan operasional untuk pekerjaan dokumentasi/spike, bukan sumber status. Tidak diubah.
+
+--- git diff --check ---
+warning: in the working copy of 'AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/core/README_VMS_Stage2_v0_2.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/decisions/VMS_Stage2_Recommendation_Register_v0_1.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/design/VMS_Stage2_Technical_Document_Register_v0_2.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/design/VMS_Technical_Implementation_Plan_v0_2.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/spike/SPIKE_README.md', LF will be replaced by CRLF the next time Git touches it
+
+--- file terlarang di working tree ---
+(kosong — tidak ada perubahan pada kode, dependency, CI, atau script)
+
+--- commit ---
+Satu commit lokal dengan SSH signing dibuat setelah audit ini. Tidak ada push/PR/GitHub write.

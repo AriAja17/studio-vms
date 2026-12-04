@@ -4,6 +4,8 @@
 **Jenis:** Documentation review and readiness assessment — READ-ONLY
 **Status laporan:** Dikirim untuk ditinjau dan disetujui project owner. Tidak ada dokumen, kode, migrasi, dependency, atau environment yang diubah.
 
+**Amandemen 4 Desember 2026 (status R-05/R-06):** persetujuan tim dikonfirmasi kepada Project Owner pada 2026-12-04; R-05 dan R-06 menjadi **PASS / APPROVED — Team Review Complete** (§14). Temuan dan penilaian 3 Desember 2026 di bawah tetap dipertahankan sebagai catatan historis. Formal signatures tidak diperlukan; Open Items dan status R lain tidak diubah. Bukti: `docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9.
+
 **Catatan input:** File `VMS_Stage2_Technical_Documentation_Markdown_v0_2.zip` tidak ditemukan di workspace. Yang tersedia adalah folder hasil ekstraksi `VMS_Stage2_Technical_Documentation_Markdown_v0_2/` (16 file Markdown + `conversion_manifest.json`). Itu yang dipakai sebagai material review utama. Workspace juga **tidak memuat source code, `package.json`, `pnpm-workspace.yaml`, `.github/workflows/spike.yml`, `schema.prisma`, atau file `.sql`** — hanya dokumentasi. Fakta ini dipakai dalam penilaian R-01 s.d. R-10.
 
 ---
@@ -413,14 +415,16 @@ Aturan yang dipakai: PASS hanya dengan bukti prasyarat terselesaikan; usulan buk
 | **R-02** | `PROPOSED - menunggu konfirmasi tim` | Integration L111/115: pnpm/Node LTS/Prisma/Docker Compose; `final confirmation team required`; versi eksak TBD | **PROPOSED - TEAM CONFIRMATION REQUIRED** | Usulan workspace bukan bukti pemakaian. |
 | **R-03** | `NOT VERIFIED` | Integration L115; DDD L181: spike sebelum migrasi; closing action: bukti clean clone dua developer — tidak ada | **NOT VERIFIED** | Tidak ada bukti reproduce PostgreSQL+Prisma migrate. |
 | **R-04** | `BLOCKED` | DDD L157/L181/L187: exclusion constraint PROPOSED, spike wajib, timezone OI-09, TBD-02 | **BLOCKED** | Spike konkurensi belum dijalankan; OI-26 open. |
-| **R-05** | `BLOCKED` | API L78/L90/L217 PROPOSED; SAD L256 kontrak harus disepakati; OI-25 open | **BLOCKED** | Kontrak baru usulan, review belum dilaksanakan. |
-| **R-06** | `BLOCKED` | DDD L99 OI-12; RBAC Candidate; TIP A3 `Role grants require OI-12/OI-13` | **BLOCKED** | Katalog permission & critical list belum final. |
+| **R-05** | `BLOCKED` (3 Des 2026) | API L78/L90/L217 PROPOSED; SAD L256 kontrak harus disepakati; OI-25 open | **PASS / APPROVED — Team Review Complete** (4 Des 2026) | Persetujuan tim dikonfirmasi kepada PO 2026-12-04; review selesai (`VMS_R05_R06_Team_Review_Pack_v0_1.md` §9). Tidak menutup OI-25 atau technical defaults. |
+| **R-06** | `BLOCKED` (3 Des 2026) | DDD L99 OI-12; RBAC Candidate; TIP A3 `Role grants require OI-12/OI-13` | **PASS / APPROVED — Team Review Complete** (4 Des 2026) | Persetujuan tim dikonfirmasi kepada PO 2026-12-04; review selesai (`VMS_R05_R06_Team_Review_Pack_v0_1.md` §9). OI-12/OI-13 dan AUDIT-01 tetap OPEN. |
 | **R-07** | `BLOCKED` | OI-01/03/04 open; Rp50.000 `konfigurasi pengujian, bukan nilai bisnis`; sandbox belum dipilih | **BLOCKED** | Test config bukan business approval; provider undecided. |
 | **R-08** | `PROPOSED - menunggu konfirmasi tim` | Integration L62/L103 mail catcher/sandbox; OI-14/15/35; R-08 closing action | **PROPOSED - TEAM CONFIRMATION REQUIRED** | Provider/kedaluwarsa tidak diverifikasi. |
 | **R-09** | `NOT VERIFIED` | Integration L111/L135–L144: CI policy proposed, runner/cache/TBD, release policy TBD; SAD L251 planned | **NOT VERIFIED** | Tidak ada pipeline config atau green run. |
 | **R-10** | `PROPOSED - menunggu konfirmasi tim` | Integration L111/L117 staging synthetic, gate `Deployment and provider sandbox to decide`; R-10 closing action | **PROPOSED - TEAM CONFIRMATION REQUIRED** | Strategy ada, environment belum dibangun/diverifikasi. |
 
-**Rekap:** PASS **0** · FAIL **0** · BLOCKED **4** (R-04–R-07) · NOT VERIFIED **3** (R-01, R-03, R-09) · PROPOSED **3** (R-02, R-08, R-10).
+**Rekap penilaian 3 Des 2026:** PASS **0** · FAIL **0** · BLOCKED **4** (R-04–R-07) · NOT VERIFIED **3** (R-01, R-03, R-09) · PROPOSED **3** (R-02, R-08, R-10).
+
+**Rekap per 4 Des 2026 (amandemen R-05/R-06):** PASS **2** (R-05, R-06) · FAIL **0** · BLOCKED **2** (R-04, R-07) · NOT VERIFIED **3** (R-01, R-03, R-09) · PROPOSED **3** (R-02, R-08, R-10). Bukti persetujuan tim hanya untuk R-05/R-06; status lain tidak diubah.
 
 **Yang bisa disiapkan tanpa perubahan business rule:** repository & toolchain decision (setelah tim konfirmasi), skeleton modul NestJS/Next.js, CI lint/typecheck (bukan gate), test harness/unit test murni, dokumentasi kontrak, fixture sintetis, spike teknis PostgreSQL/Prisma (eksplisit bukan implementasi fitur).
 
@@ -432,13 +436,13 @@ Aturan yang dipakai: PASS hanya dengan bukti prasyarat terselesaikan; usulan buk
 
 **Yang memerlukan PO confirmation:** 1.267–1.274, OI-33/39/40, OI-01/12/13/32/36, PAY-01 rumus final, phase Store Credit (PAY-06).
 
-**Yang harus memblokir coding:** PAY-01, DB-09, R-04–R-07, dan ketiadaan kontrak API yang disepakati (R-05).
+**Yang harus memblokir coding:** PAY-01, DB-09, R-04 dan R-07, serta Open Items teknis yang masih OPEN. R-05/R-06 tidak lagi memblokir karena review tim telah disepakati 4 Des 2026; persetujuan tersebut bukan coding sign-off.
 
 ---
 
 ## 15. Recommended Next Actions
 
-1. **Tunda coding.** Simpan keputusan ini sebagai status resmi; jangan naikkan R apa pun tanpa bukti.
+1. **Tunda coding.** Simpan keputusan ini sebagai status resmi; jangan naikkan R apa pun tanpa bukti. Bukti persetujuan tim 4 Des 2026 hanya berlaku untuk R-05/R-06; R lain tetap menunggu bukti masing-masing.
 2. **PO + Finance: selesaikan PAY-01** — satu rumus Store Credit, tulis di BR-CAN-02, selaraskan DDD/State Model/API + test fee nonzero.
 3. **Backend + QA: spike DB-09/DB-10** — satu reservasi otoritatif untuk hold+booking confirmed, `btree_gist` + active-status workaround, CHECK XOR; dokumentasikan hasil sebelum OI-26 ditutup.
 4. **PO: isi kolom jawaban 1.267–1.274 dan OI-38/39/40** di lembar Stage 2; beri label `DIKONFIRMASI` hanya setelah tertulis & bertanggal.

@@ -4,7 +4,7 @@
 
 | Folder | Isi | Contoh |
 |---|---|---|
-| `core/` | dokumen inti dan hierarki sumber aktif | README kanonik, SRS, Project Overview |
+| `core/` | dokumen inti dan hierarki sumber aktif | README kanonik, SRS, Project Overview, WORKFLOW, STATE |
 | `design/` | desain teknis | Architecture, Database, State Model, API, RBAC, Deployment, Implementation Plan |
 | `decisions/` | review, register keputusan dan rekomendasi | Clarification Register, Recommendation Register, Technical Review |
 | `sources/` | sumber read-only / arsip / historis | AI Agent Handoff (SUPERSEDED), salinan sumber, conversion manifest |

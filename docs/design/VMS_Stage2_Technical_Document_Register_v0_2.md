@@ -25,6 +25,7 @@ Stage 2 - System Design & Technical Preparation
 | --- | --- | --- | --- |
 | 0.1 Candidate | 3 Desember 2026 | Penyusunan awal berdasarkan SRS v1.4 Candidate, Overview v1.5, SAD v0.2, dan jawaban PO 3 Desember 2026. | Candidate for Technical Review |
 | 0.2 Candidate | 3 Desember 2026 | v0.2: sumber SRS v1.4/Overview v1.5/SAD v0.2; register revisi teknis K1-K14 dan Stage 2 PO questions. | Candidate for Technical Review |
+| 0.2 Candidate — amandemen 4 Des 2026 | 4 Desember 2026 | R-05/R-06: PASS / APPROVED — Team Review Complete berdasarkan konfirmasi persetujuan tim kepada Project Owner; status R lain, Open Items dan technical PROPOSED tidak diubah. | Candidate for Technical Review |
 
 ## Sumber dan hierarki
 
@@ -88,7 +89,9 @@ K1-K14 diterapkan sebagai revisi kandidat. Perubahan yang memengaruhi business r
 
 CATATAN PERSETUJUAN 4 DES 2026: keputusan 1.267-1.274 telah Disetujui Project Owner (Ari) 4 Des 2026; OI-33, OI-39, dan OI-40 (termasuk PAY-01/PAY-06) dinyatakan ditutup pada tanggal yang sama. Persetujuan ini hanya mencakup keputusan bisnis yang tercantum dan tidak mengubah label PROPOSED untuk desain teknis yang masih menunggu review Backend/QA. Status keseluruhan paket tetap Candidate for Technical Review dan belum menjadi baseline; status R-01..R-10 tetap evidence-based dan tidak diubah.
 
-Readiness status dari review read-only: R-01 NOT VERIFIED; R-02 PROPOSED - menunggu konfirmasi tim; R-03 NOT VERIFIED; R-04 BLOCKED; R-05 BLOCKED; R-06 BLOCKED; R-07 BLOCKED; R-08 PROPOSED - menunggu konfirmasi tim; R-09 NOT VERIFIED; R-10 PROPOSED - menunggu konfirmasi tim. Tidak ada coding sign-off dalam dokumen ini.
+AMANDEMEN 4 DES 2026 (R-05/R-06): konfirmasi persetujuan tim kepada Project Owner pada 2026-12-04 menjadi bukti review selesai, sehingga R-05/R-06 naik menjadi PASS / APPROVED — Team Review Complete (`docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9). Formal signatures tidak diperlukan. Amandemen ini tidak menutup Open Item (termasuk OI-25 dan OI-12/OI-13), tidak mengubah technical defaults, dan bukan coding sign-off.
+
+Readiness status dari review read-only, dengan amandemen 4 Des 2026 untuk R-05/R-06: R-01 NOT VERIFIED; R-02 PROPOSED - menunggu konfirmasi tim; R-03 NOT VERIFIED; R-04 BLOCKED; R-05 PASS / APPROVED — Team Review Complete; R-06 PASS / APPROVED — Team Review Complete; R-07 BLOCKED; R-08 PROPOSED - menunggu konfirmasi tim; R-09 NOT VERIFIED; R-10 PROPOSED - menunggu konfirmasi tim. Tidak ada coding sign-off dalam dokumen ini.
 
 CATATAN BUKTI PERSETUJUAN PO - Lembar jawaban Stage 1 mencatat 18 pilihan pada kolom "Pilihan jawaban", sedangkan kolom "Jawaban Product Owner" kosong; baris 13 dan 14 menyatakan "Ikut rekomendasi" (15 menit dan maksimum satu Order telah dicatat pada SRS); baris 18 terpotong. Konfirmasi tertulis dengan nama dan tanggal disarankan. Dokumen jawaban asli tidak diubah.
 

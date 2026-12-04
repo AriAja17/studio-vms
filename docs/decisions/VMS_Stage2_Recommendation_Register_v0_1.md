@@ -100,14 +100,14 @@ Rekomendasi saya adalah:
 | R-02 | PROPOSED - TEAM CONFIRMATION REQUIRED | Pilih versi Node LTS yang tepat saat setup; pilih pnpm workspace dan pin package manager/toolchain melalui keputusan tim. |
 | R-03 | NOT VERIFIED | Buktikan clean clone, Docker Compose PostgreSQL, Prisma migrate, dan seed berhasil di mesin Backend dan Frontend. |
 | R-04 | BLOCKED | Selesaikan model data dan concurrency spikes DB-09/DB-10; review timezone serta status minimum. |
-| R-05 | BLOCKED | Backend + Frontend setujui API contract Fase A, permission mapping, DTO, error, pagination, dan payment flow. |
-| R-06 | BLOCKED | Selesaikan permission catalog, endpoint-to-permission mapping, audit fail-closed, dan OI-12/OI-13. |
+| R-05 | PASS / APPROVED — Team Review Complete (4 Des 2026) | API contract Fase A, permission mapping, DTO, error, pagination, dan payment flow disepakati tim; bukti: persetujuan tim dikonfirmasi kepada PO 2026-12-04. Field-level DTO/OI-25 tetap OPEN. |
+| R-06 | PASS / APPROVED — Team Review Complete (4 Des 2026) | Permission catalog dan endpoint-to-permission mapping Fase A disepakati tim; bukti: persetujuan tim dikonfirmasi kepada PO 2026-12-04. Audit fail-closed, OI-12/OI-13 dan AUDIT-01 tetap OPEN. |
 | R-07 | BLOCKED | Pilih Gateway melalui evaluasi; Rp50.000 tetap test-only; sediakan sandbox dan verifikasi webhook. |
 | R-08 | PROPOSED - TEAM CONFIRMATION REQUIRED | Buktikan mail catcher lokal/CI dan SMTP sandbox staging; tentukan expiry token. |
 | R-09 | NOT VERIFIED | Buktikan protected main, MR approval, lint/typecheck/test/build pipeline green. |
 | R-10 | PROPOSED - TEAM CONFIRMATION REQUIRED | Tetapkan QA owner, staging, synthetic seed, isolated integration DB, dan test data lifecycle. |
 
-**Tidak ada R-01 sampai R-10 yang boleh dinyatakan PASS hanya berdasarkan dokumen usulan.** Proyek belum memiliki source code/scaffold menurut keterangan Project Owner, sehingga R-01/R-03/R-09 tetap memerlukan bukti ketika setup dibuat. R-04 sampai R-07 tetap memblokir implementasi fitur yang terdampak.
+**Tidak ada R-01 sampai R-10 yang boleh dinyatakan PASS hanya berdasarkan dokumen usulan.** Proyek belum memiliki source code/scaffold menurut keterangan Project Owner, sehingga R-01/R-03/R-09 tetap memerlukan bukti ketika setup dibuat. R-04 dan R-07 tetap memblokir implementasi fitur yang terdampak; R-05/R-06 dinaikkan 4 Des 2026 bukan karena usulan, melainkan karena persetujuan tim dikonfirmasi kepada Project Owner (`docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9). Status R-01/R-02/R-03/R-04/R-07/R-08/R-09/R-10 tidak diubah, dan Open Items teknis tidak ditutup oleh persetujuan review ini.
 
 ## 6. Urutan kerja yang saya ambil alih
 

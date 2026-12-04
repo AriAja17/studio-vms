@@ -14,9 +14,9 @@ bukan aplikasi produksi.
 ## Yang dilarang
 
 - Menambahkan modul booking, availability, pricing, payment, auth, RBAC, audit,
-  atau endpoint produksi tanpa persetujuan baru.
+  atau endpoint produksi tanpa konfirmasi Owner (disertai bukti test).
 - Memakai kredensial produksi atau data produksi.
-- Mengubah constraint DB-09/DB-10 tanpa review Backend + QA.
+- Mengubah constraint DB-09/DB-10 tanpa konfirmasi Owner (disertai bukti test).
 
 ## Aturan teknis
 

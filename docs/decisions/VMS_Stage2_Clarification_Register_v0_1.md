@@ -124,3 +124,21 @@ Ringkasan keputusan teknis Bagian B yang menjadi tanggung jawab tim teknis (dica
 
 **Catatan penting:** seluruh entri Bagian A telah disetujui Project Owner (Ari) pada 4 Des 2026 dan tercatat di kolom nama/tanggal. Lampiran bukti/notulen PO/Finance/Manager, bila diperlukan, dicatat di Bagian E.
 
+## G. Keputusan baru dan keputusan workflow
+
+Bagian ini menjadi tempat pencatatan keputusan baru sesuai
+`docs/core/WORKFLOW.md`. Baris lama di dokumen ini tidak diubah.
+
+| ID | Keputusan | Status | Pemberi keputusan | Tanggal | Rencana asal |
+|---|---|---|---|---|---|
+| WF-01 | Alur kerja agent sisi Backend memakai Task Brief → Rencana → ACC/REVISI → Eksekusi → Laporan akhir; `docs/core/WORKFLOW.md` dan `docs/core/STATE.md` menjadi panduan kerja. | DECIDED | Owner (Ari) | 4 Des 2026 | Rencana v1 (ACC 4 Des 2026) |
+| WF-02 | Fase aktif dan status coding gate bersumber tunggal dari `docs/core/STATE.md`; penunjuk menggantikan kalimat status kaku di README root, `docs/README.md`, `SPIKE_README.md`, dan Implementation Plan. | DECIDED | Owner (Ari) | 4 Des 2026 | Rencana v1 (ACC 4 Des 2026) |
+| WF-03 | Register keputusan tunggal adalah dokumen ini (bagian G); tidak dibuat `DECISIONS.md`. | DECIDED | Owner (Ari) | 4 Des 2026 | Rencana v1 (ACC 4 Des 2026) |
+| WF-04 | Butir 1-8 brief dikerjakan sebagai satu hasil karena satu TUJUAN; bila dipecah, antrean dibuat dan yang pertama direncanakan. | ASSUMPTION | Agent (belum dikonfirmasi Owner) | 4 Des 2026 | Rencana v1, Asumsi |
+| WF-05 | Hasil CI terakhir disalin ke `STATE.md` dari README root; kondisi lokal ahead 1 / behind 2 dicatat sebagai fakta working tree, bukan klaim remote baru. | ASSUMPTION | Agent (belum dikonfirmasi Owner) | 4 Des 2026 | Rencana v1, Asumsi |
+| WF-06 | Sign-off Backend dan QA/Test Lead sisi backend dilakukan Owner; sign-off Frontend tetap milik Frontend Developer dan tidak diisi atau dianggap sebagai Owner. | DECIDED | Owner (Ari) | 4 Des 2026 | Rencana v1 (ACC 4 Des 2026) |
+
+Catatan: baris lama berpemberi "AI Technical Review (delegasi user)" dan "Ari
+(Project Owner)" diperlakukan sebagai **DECIDED**. Status ASSUMPTION berarti
+asumsi agent yang belum dikonfirmasi Owner.
+

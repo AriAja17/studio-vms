@@ -9,10 +9,12 @@ Hierarki aktif berada di [`core/README_VMS_Stage2_v0_2.md`](core/README_VMS_Stag
 bersama SRS v1.4. File di [`sources/`](sources/) adalah arsip/read-only dan
 **tidak boleh dipakai sebagai hierarki aktif**.
 
-Status paket tetap **Candidate for Technical Review**. Coding gate tertutup.
+Status paket tetap **Candidate for Technical Review**. Fase aktif dan status coding gate: lihat [`core/STATE.md`](core/STATE.md). R-05/R-06 telah **PASS / APPROVED — Team Review Complete** (4 Des 2026); Open Items teknis tetap terbuka.
 
 ## `core/` — dokumen inti / hierarki kanonik
 
+- [Alur kerja agent Backend](core/WORKFLOW.md)
+- [State / status kerja terkini](core/STATE.md)
 - [README Stage 2 v0.2 (kanonik)](core/README_VMS_Stage2_v0_2.md)
 - [SRS Stage 1 Candidate v1.4](core/VMS_SRS_Stage1_Candidate_v1_4.md)
 - [Project Overview v1.5](core/VMS_Project_Overview_v1_5.md)
@@ -34,7 +36,7 @@ Status paket tetap **Candidate for Technical Review**. Coding gate tertutup.
 - [Post-Revision Technical Review v0.2](decisions/VMS_Stage2_PostRevision_Technical_Review_v0_2.md)
 - [Clarification Register v0.1](decisions/VMS_Stage2_Clarification_Register_v0_1.md)
 - [Recommendation Register v0.1](decisions/VMS_Stage2_Recommendation_Register_v0_1.md)
-- [R-05 / R-06 Team Contract Review Pack v0.1](decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md) — PROPOSED, menunggu sign-off Backend/Frontend/QA
+- [R-05/R-06 Team Review Pack v0.1 (approved 4 Des 2026)](decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md)
 
 ## `sources/` — sumber read-only / arsip
 

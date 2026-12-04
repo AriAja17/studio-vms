@@ -1,6 +1,6 @@
 ﻿# DB-09 / DB-10 technical spike — scaffold and evidence harness
 
-**Status:** technical setup and spike only. **Coding gate: CLOSED.**
+**Status:** technical setup and spike only. Fase aktif dan status coding gate: lihat [`../core/STATE.md`](../core/STATE.md).
 **Branch:** `spike/db09-db10-integrity`
 **Remote:** `https://github.com/AriAja17/studio-vms.git` — branch
 `spike/db09-db10-integrity`. GitHub Actions `spike-verify` terverifikasi
@@ -19,30 +19,17 @@ migration and automated tests for two database integrity questions:
 No production booking, availability, pricing or payment feature is implemented.
 No approved business decision is changed by this scaffold.
 
-## Pinned toolchain
+## Toolchain dan verifikasi
 
-| Item | Version |
-|---|---|
-| Node.js | 26.5.0 (exact, see `.nvmrc` and `engines`) |
-| npm | 12.0.1 |
-| TypeScript | 5.9.3 |
-| NestJS (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`) | 12.6.3 |
-| Prisma (`prisma`, `@prisma/client`) | 6.19.3 |
-| PostgreSQL binaries (`embedded-postgres`) | 19.0.0-beta.20 |
-| `pg` | 8.23.1 |
+Versi pin dan perintah verifikasi (`npm ci`, `prisma:validate`,
+`prisma:generate`, `typecheck`, `build`, `test:spike`) bersumber tunggal di
+[`README.md`](../../README.md) bagian "Toolchain yang dipin" dan "Verifikasi"
+(selaras dengan `package.json` dan `.nvmrc`). Gunakan `npm ci`, bukan
+`npm install` floating.
 
-`package-lock.json` is committed. Install with `npm ci`, never with a floating
-`npm install` when reproducing.
-
-## Commands
+## Commands (khusus spike lokal)
 
 ```powershell
-npm ci
-npm run prisma:validate
-npm run prisma:generate
-npm run typecheck
-npm run build
-npm run test:spike        # starts an isolated embedded PostgreSQL, migrates, tests, stops
 npm run db:start          # optional interactive dev DB on 127.0.0.1:55432
 npm run db:stop
 npm run db:reset

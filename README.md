@@ -1,7 +1,8 @@
 # Studio VMS
 
 Repository ini berisi **hanya technical setup dan technical spike DB-09/DB-10**.
-**Coding gate TETAP TERTUTUP** — tidak ada fitur booking/payment produksi.
+Fase aktif dan status coding gate: lihat [`docs/core/STATE.md`](docs/core/STATE.md).
+Tidak ada fitur booking/payment produksi.
 
 ## Aturan repository
 
@@ -35,12 +36,18 @@ Root sengaja bersih: tidak ada file dokumentasi lepas di sini.
 ## Dokumen penting
 
 - [Indeks dokumentasi](docs/README.md)
+- [Alur kerja agent Backend](docs/core/WORKFLOW.md)
+- [State / status kerja terkini](docs/core/STATE.md)
 - [Hierarki sumber aktif (kanonik)](docs/core/README_VMS_Stage2_v0_2.md)
 - [Database Design v0.2](docs/design/VMS_Database_Design_Document_v0_2.md)
 - [Laporan spike DB-09/DB-10](docs/spike/VMS_Stage2_DB09_DB10_Spike_Report_20261204.md)
 - [Panduan setup & repro spike](docs/spike/SPIKE_README.md)
 
 ## Toolchain yang dipin
+
+Sumber tunggal untuk toolchain dan perintah verifikasi (selaras dengan
+`package.json` dan `.nvmrc`); `AGENTS.md` dan `SPIKE_README.md` menunjuk ke
+bagian ini.
 
 Node 26.5.0 · npm 12.0.1 · TypeScript 5.9.3 · NestJS 12.6.3 · Prisma 6.19.3 ·
 PostgreSQL embedded 19.0.0-beta.20 (port development 55432).
@@ -59,5 +66,4 @@ npm run test:spike        # start + migrate + 8 test + stop PostgreSQL terisolas
 
 Branch: `spike/db09-db10-integrity` — remote saat ini:
 `https://github.com/AriAja17/studio-vms.git`.
-Workflow GitHub Actions `spike-verify` berjalan pada push ke branch ini dan
-sudah diverifikasi **completed successfully** (job `verify`).
+Riwayat dan hasil CI terakhir: lihat [`docs/core/STATE.md`](docs/core/STATE.md).

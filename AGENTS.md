@@ -3,9 +3,10 @@
 ## Scope
 
 Repository ini **hanya** berisi technical setup dan technical spike DB-09/DB-10.
-**Coding gate TETAP TERTUTUP.** Dilarang menambahkan fitur booking, availability,
-pricing, payment, auth, atau produksi lainnya tanpa persetujuan tertulis baru.
-Dilarang mengubah keputusan bisnis yang sudah disetujui Project Owner 4 Desember 2026.
+Fase aktif dan status coding gate: lihat [`docs/core/STATE.md`](docs/core/STATE.md).
+Dilarang menambahkan fitur booking, availability, pricing, payment, auth, atau
+produksi lainnya tanpa konfirmasi Owner (Ari). Perubahan atas keputusan yang
+tercatat di register keputusan memerlukan konfirmasi Owner (Ari).
 
 ## Struktur wajib
 
@@ -29,21 +30,23 @@ masuk ke subfolder yang tepat di `docs/`.
 Lihat [`docs/AGENTS.md`](docs/AGENTS.md) untuk taksonomi folder dan aturan
 hierarki sumber. Indeks: [`docs/README.md`](docs/README.md).
 
+## Alur kerja
+
+Sebelum mengubah apa pun, baca [`docs/core/WORKFLOW.md`](docs/core/WORKFLOW.md)
+dan jalani fase RENCANA. Urutan baca konteks: `AGENTS.md` ini,
+[`docs/core/STATE.md`](docs/core/STATE.md),
+[`docs/core/README_VMS_Stage2_v0_2.md`](docs/core/README_VMS_Stage2_v0_2.md)
+(hierarki kanonik),
+[`docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md`](docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md)
+(register keputusan tunggal), lalu file khusus tugas. Kerja hanya dimulai
+setelah Owner memberi `ACC`. Di akhir tugas, perbarui `docs/core/STATE.md` dan
+register keputusan.
+
 ## Toolchain dan verifikasi
 
-Versi dipin: Node 26.5.0, npm 12.0.1, TypeScript 5.9.3, NestJS 12.6.3,
-Prisma 6.19.3, embedded PostgreSQL 19.0.0-beta.20. Gunakan `npm ci`, bukan
-`npm install` floating.
-
-```powershell
-npm ci
-$env:DATABASE_URL='postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike'
-npm run prisma:validate
-npm run prisma:generate
-npm run typecheck
-npm run build
-npm run test:spike
-```
+Sumber tunggal: [`README.md`](README.md) bagian "Toolchain yang dipin" dan
+"Verifikasi" (selaras dengan `package.json` dan `.nvmrc`). Gunakan `npm ci`,
+bukan `npm install` floating.
 
 ## Git
 
@@ -84,7 +87,7 @@ npm run test:spike
    pakai koneksi browse ke browser Brave-nya, bukan browser in-app.
 7. **Bila pengguna berkata "stop", berhenti segera** dan tutup tab yang dibuka.
 8. **Coding gate tetap tertutup** untuk pekerjaan dokumentasi/spike. Dilarang
-   menambahkan fitur produksi tanpa persetujuan tertulis baru.
+   menambahkan fitur produksi tanpa konfirmasi Owner (Ari).
 9. Jangan mengklaim PASS tanpa bukti yang bisa diulang. Bukti yang di-commit
    masuk `evidence/`; bukti hasil/ringkasan lain disimpan di folder Downloads
    sesuai aturan nomor 1.
@@ -92,4 +95,7 @@ npm run test:spike
    beberapa tugas sejenis selesai, baru push sekaligus. Commit boleh dibuat
    di lokal kapan saja, tetapi push dilakukan bertahap, bukan setelah setiap
    perubahan kecil.
+
+Semua larangan di dokumen ini hanya dapat dikesampingkan oleh konfirmasi
+eksplisit Owner.
 

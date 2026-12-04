@@ -178,17 +178,17 @@ Setiap issue yang diberikan kepada AI Agent harus memiliki konteks, goal, scope,
 
 Catatan hasil review: readiness statuses mirror the read-only Stage 2 technical review. PROPOSED entries are recommendations only and require confirmation from the relevant team; they are not evidence of completed setup.
 
-| **STATUS SAAT PENYUSUNAN: BELUM DINYATAKAN MASUK CODING**<br>Dokumen desain dibuat agar siap direview. Coding gate baru dinyatakan terbuka setelah daftar prasyarat berikut dikonfirmasi oleh tim. Dokumen tidak menyatakan project coding sudah dimulai. |
+| **Fase aktif dan status coding gate: lihat [`docs/core/STATE.md`](../core/STATE.md).**<br>Checklist R-01..R-10 di bawah tetap dipertahankan sebagai bukti pendukung, bukan pembuka gate. Gate dibuka oleh keputusan Owner yang dicatat di `docs/core/STATE.md`. |
 | --- |
 
-| **ID** | **Readiness condition** | **Status at document creation** | Tindakan penutup |
+| **ID** | **Readiness condition** | **Status terkini (R-05/R-06 diamandemen 4 Des 2026)** | Tindakan penutup |
 | --- | --- | --- | --- |
 | R-01 | Final repo/project path and team access in GitHub confirmed. | NOT VERIFIED | Pastikan repository path dan akses anggota dapat dibuktikan di GitHub; catat project URL/group ownership. |
 | R-02 | Package manager, Node/runtime versions, workspace tool and package layout selected. | PROPOSED - menunggu konfirmasi tim | Review rekomendasi Node.js Active LTS, pnpm workspaces, pinned Prisma, dan struktur workspace; catat versi eksak setelah verifikasi setup. |
 | R-03 | Local PostgreSQL and Prisma migration workflow reproducible on both developers' machines. | NOT VERIFIED | Dua developer menjalankan PostgreSQL + Prisma migrate dari clean clone dan melampirkan bukti. |
 | R-04 | DDD core entities, PK/FK, transaction/locking strategy and timezone storage direction reviewed. | BLOCKED | Selesaikan DB-01..04, OI-26, OI-09, state minimum; lakukan locking/exclusion spike PostgreSQL/Prisma. |
-| R-05 | API contracts for Fase A endpoints agreed by Backend and Frontend. | BLOCKED | Selaraskan payment two-step, assisted flow, idempotency, auth/session, endpoints fase A; review Backend+Frontend+QA. |
-| R-06 | RBAC permissions for initial Fase A actions and critical permission handling agreed. | BLOCKED | Selaraskan critical list, atomik permissions, OI-12/OI-13 dan Audit Log minimum A3a. |
+| R-05 | API contracts for Fase A endpoints agreed by Backend and Frontend. | PASS / APPROVED — Team Review Complete (4 Des 2026; sebelumnya BLOCKED) | Selesai: payment two-step, assisted flow, idempotency, auth/session dan endpoints fase A telah direview Backend+Frontend+QA. Bukti: `docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9. OI-25 tetap OPEN. |
+| R-06 | RBAC permissions for initial Fase A actions and critical permission handling agreed. | PASS / APPROVED — Team Review Complete (4 Des 2026; sebelumnya BLOCKED) | Selesai: critical list, atomik permissions dan Audit Log minimum A3a telah direview tim. Bukti: `docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9. OI-12/OI-13 dan AUDIT-01 tetap OPEN. |
 | R-07 | DP actual amount/rate or a defined safe test configuration approved; Gateway sandbox provider chosen. | BLOCKED | Tetapkan sandbox provider setelah checklist; test config fixed Rp50.000 per Child Booking hanya untuk pengujian dan bukan nilai bisnis. |
 | R-08 | Basic email provider/test strategy agreed for verification and assisted booking. | PROPOSED - menunggu konfirmasi tim | Tinjau mail catcher local/CI, SMTP sandbox staging, production provider TBD; putuskan provider dan token expiry sesuai OI-14/OI-35. |
 | R-09 | GitHub issue/branch/PR/review/CI process and protected-main setting agreed by group owner/team. | NOT VERIFIED | Group Owner/tim membuktikan issue/branch/MR/protected main/minimal one approval/pipeline working. |
@@ -196,7 +196,11 @@ Catatan hasil review: readiness statuses mirror the read-only Stage 2 technical 
 
 CATATAN REVISI: status R-01..R-10 di atas bersifat evidence-based dan sengaja TIDAK diubah oleh revisi v0.2 ini. Perubahan status hanya boleh dilakukan setelah bukti aktual diverifikasi oleh tim; usulan teknis dalam dokumen ini bukan bukti. Penetapan owner R-10 di §6 tidak mengubah statusnya.
 
-CATATAN PERSETUJUAN BISNIS 4 DES 2026: keputusan bisnis Bagian A (1.261, 1.267-1.274, OI-01/04/05/12/13/32/33/39/40, PAY-01/PAY-06, RT-001/016/018/019) telah Disetujui Project Owner (Ari) 4 Des 2026. Persetujuan bisnis ini TIDAK mengubah status R-01..R-10 di atas, yang tetap evidence-based dan menunggu bukti verifikasi teknis; coding gate tetap tertutup.
+AMANDEMEN 4 DES 2026: R-05/R-06 dinaikkan menjadi PASS / APPROVED — Team Review Complete berdasarkan bukti persetujuan tim yang dikonfirmasi kepada Project Owner pada 2026-12-04 (`docs/decisions/VMS_R05_R06_Team_Review_Pack_v0_1.md` §9); formal signatures tidak diperlukan. Status R-01/R-02/R-03/R-04/R-07/R-08/R-09/R-10 tidak diubah. Persetujuan review ini tidak menutup Open Item atau technical defaults dan tidak membuka coding gate.
+
+CATATAN PERSETUJUAN BISNIS 4 DES 2026: keputusan bisnis Bagian A (1.261, 1.267-1.274, OI-01/04/05/12/13/32/33/39/40, PAY-01/PAY-06, RT-001/016/018/019) telah Disetujui Project Owner (Ari) 4 Des 2026. Persetujuan bisnis ini TIDAK mengubah status R-01..R-10 di atas, yang tetap evidence-based dan menunggu bukti verifikasi teknis; status gate saat ini: `docs/core/STATE.md`.
+
+CATATAN SIGN-OFF: sign-off Backend dan QA/Test Lead untuk sisi backend dilakukan oleh Owner. Sign-off Frontend tetap menjadi milik Frontend Developer; tidak diisi di dokumen ini dan tidak dianggap sebagai Owner. Tidak ada tabel sign-off yang diisi oleh catatan ini.
 
 # 10. Open Items relevant to early implementation
 
