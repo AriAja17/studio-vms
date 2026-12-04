@@ -57,6 +57,6 @@ npm run build
 npm run test:spike        # start + migrate + 8 test + stop PostgreSQL terisolasi
 ```
 
-Branch: `spike/db09-db10-integrity`.
-Remote: `https://gitlab.com/PKLvmsproject/studio-vms.git` — push masih menunggu
-izin Maintainer/Owner karena protected default branch.
+Branch: `spike/db09-db10-integrity` — sudah berhasil di-push ke
+`https://gitlab.com/PKLvmsproject/studio-vms.git` setelah akses Owner diberikan.
+Status pipeline GitLab belum diverifikasi (perlu sign-in ke GitLab).
