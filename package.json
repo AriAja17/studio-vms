@@ -1,0 +1,36 @@
+{
+  "name": "studio-vms",
+  "version": "0.0.0-spike",
+  "private": true,
+  "description": "DB-09/DB-10 technical spike scaffold only. Coding gate remains CLOSED.",
+  "engines": {
+    "node": "26.5.0",
+    "npm": "12.0.1"
+  },
+  "workspaces": [
+    "apps/api"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @studio-vms/api",
+    "typecheck": "npm run typecheck --workspace @studio-vms/api",
+    "prisma:validate": "npm run prisma:validate --workspace @studio-vms/api",
+    "prisma:generate": "npm run prisma:generate --workspace @studio-vms/api",
+    "db:migrate": "npm run db:migrate --workspace @studio-vms/api",
+    "db:start": "node scripts/pg-dev.mjs start",
+    "db:stop": "node scripts/pg-dev.mjs stop",
+    "db:reset": "node scripts/pg-dev.mjs reset",
+    "test:spike": "node --test apps/api/test/spike.test.mjs"
+  },
+  "devDependencies": {
+    "embedded-postgres": "19.0.0-beta.20",
+    "pg": "8.23.1",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@embedded-postgres/windows-x64@19.0.0-beta.20": true,
+    "@embedded-postgres/linux-x64@19.0.0-beta.20": true
+  }
+}

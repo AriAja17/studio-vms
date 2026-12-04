@@ -1,0 +1,95 @@
+// DB-09 / DB-10 technical spike schema only.
+// SQL-only objects enforced by the reviewed migration (not expressible in Prisma):
+//   - btree_gist extension
+//   - generated column resource_reservations.active_blocked_range
+//   - EXCLUDE constraint resource_reservations_studio_excl
+//   - CHECK constraint payment_allocations_source_xor
+// No production booking or payment feature model is included.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReservationResourceType {
+  STUDIO
+  EQUIPMENT
+
+  @@map("reservation_resource_type")
+}
+
+enum ReservationStatus {
+  HELD
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+
+  @@map("reservation_status")
+}
+
+enum AllocationStage {
+  DP
+  ABOVE_DP
+  INTERIM
+
+  @@map("allocation_stage")
+}
+
+enum AllocationSourceType {
+  GATEWAY_TRANSACTION
+  STORE_CREDIT_APPLICATION
+
+  @@map("allocation_source_type")
+}
+
+/// One authoritative reservation source for both temporary holds and
+/// confirmed occupancy (DB-09). Studio overlap is enforced by SQL EXCLUDE.
+model ResourceReservation {
+  id             String                  @id @default(uuid()) @db.Uuid
+  resourceType   ReservationResourceType @map("resource_type")
+  studioId       String?                 @map("studio_id") @db.Uuid
+  equipmentId    String?                 @map("equipment_id") @db.Uuid
+  customerId     String                  @map("customer_id") @db.Uuid
+  holdId         String?                 @map("hold_id") @db.Uuid
+  orderId        String?                 @map("order_id") @db.Uuid
+  childBookingId String?                 @map("child_booking_id") @db.Uuid
+  status         ReservationStatus
+  startsAt       DateTime                @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime                @map("ends_at") @db.Timestamptz(6)
+  blockedStart   DateTime                @map("blocked_start") @db.Timestamptz(6)
+  blockedEnd     DateTime                @map("blocked_end") @db.Timestamptz(6)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([equipmentId], map: "resource_reservations_equipment_active_idx")
+  @@map("resource_reservations")
+}
+
+/// Global equipment quantity pool (DB-09). Concurrency protection is
+/// exercised by ordered row locks in the spike tests, in one transaction.
+model EquipmentPool {
+  equipmentId String @id @map("equipment_id") @db.Uuid
+  quantity    Int
+
+  @@map("equipment_pools")
+}
+
+/// DB-10: exactly one allocation source must be populated, consistent with
+/// source_type. Enforced by SQL CHECK payment_allocations_source_xor.
+model PaymentAllocation {
+  id                        String               @id @default(uuid()) @db.Uuid
+  poolId                    String               @map("pool_id") @db.Uuid
+  allocationStage           AllocationStage     @map("allocation_stage")
+  childBookingId            String               @map("child_booking_id") @db.Uuid
+  sourceType                AllocationSourceType @map("source_type")
+  gatewayTransactionId      String?              @map("gateway_transaction_id") @db.Uuid
+  storeCreditApplicationId  String?              @map("store_credit_application_id") @db.Uuid
+  principalAmount           BigInt               @map("principal_amount")
+  feeShare                  BigInt               @map("fee_share")
+  allocatedAt               DateTime             @default(now()) @map("allocated_at") @db.Timestamptz(6)
+
+  @@map("payment_allocations")
+}

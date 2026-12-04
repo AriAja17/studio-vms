@@ -1,0 +1,29 @@
+# Technical spike pipeline only. This is NOT a coding gate.
+# It verifies scaffold, pinned lockfile, Prisma schema, migration and spike tests.
+image: node:26.5.0
+
+stages:
+  - verify
+
+variables:
+  GIT_DEPTH: "1"
+  npm_config_audit: "false"
+  npm_config_fund: "false"
+  DATABASE_URL: "postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike"
+
+spike-verify:
+  stage: verify
+  script:
+    - node --version
+    - npm --version
+    - npm ci
+    - npm run prisma:validate
+    - npm run prisma:generate
+    - npm run typecheck
+    - npm run build
+    - npm run test:spike
+  artifacts:
+    when: always
+    paths:
+      - apps/api/generated/
+    expire_in: 1 week

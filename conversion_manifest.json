@@ -1,0 +1,121 @@
+[
+  {
+    "source": "VMS_SRS_Stage1_Candidate_v1_4.docx",
+    "markdown": "VMS_SRS_Stage1_Candidate_v1_4.md",
+    "paragraphs": 474,
+    "tables": 25,
+    "rows": 303,
+    "chars": 111925,
+    "headings": 166,
+    "source_text_chars": 106098
+  },
+  {
+    "source": "VMS_Project_Overview_v1_5.docx",
+    "markdown": "VMS_Project_Overview_v1_5.md",
+    "paragraphs": 184,
+    "tables": 41,
+    "rows": 255,
+    "chars": 62920,
+    "headings": 58,
+    "source_text_chars": 57917
+  },
+  {
+    "source": "VMS_System_Architecture_Document_v0_2.docx",
+    "markdown": "VMS_System_Architecture_Document_v0_2.md",
+    "paragraphs": 81,
+    "tables": 14,
+    "rows": 118,
+    "chars": 29559,
+    "headings": 24,
+    "source_text_chars": 27385
+  },
+  {
+    "source": "VMS_Database_Design_Document_v0_2.docx",
+    "markdown": "VMS_Database_Design_Document_v0_2.md",
+    "paragraphs": 46,
+    "tables": 10,
+    "rows": 111,
+    "chars": 31837,
+    "headings": 12,
+    "source_text_chars": 29670
+  },
+  {
+    "source": "VMS_Business_Process_State_Model_v0_2.docx",
+    "markdown": "VMS_Business_Process_State_Model_v0_2.md",
+    "paragraphs": 53,
+    "tables": 12,
+    "rows": 100,
+    "chars": 21709,
+    "headings": 17,
+    "source_text_chars": 19849
+  },
+  {
+    "source": "VMS_API_Specification_v0_2.docx",
+    "markdown": "VMS_API_Specification_v0_2.md",
+    "paragraphs": 49,
+    "tables": 11,
+    "rows": 117,
+    "chars": 28734,
+    "headings": 13,
+    "source_text_chars": 25936
+  },
+  {
+    "source": "VMS_RBAC_Permission_Matrix_v0_2.docx",
+    "markdown": "VMS_RBAC_Permission_Matrix_v0_2.md",
+    "paragraphs": 42,
+    "tables": 12,
+    "rows": 110,
+    "chars": 17716,
+    "headings": 13,
+    "source_text_chars": 15422
+  },
+  {
+    "source": "VMS_Integration_Deployment_Design_v0_2.docx",
+    "markdown": "VMS_Integration_Deployment_Design_v0_2.md",
+    "paragraphs": 55,
+    "tables": 10,
+    "rows": 57,
+    "chars": 15390,
+    "headings": 15,
+    "source_text_chars": 14084
+  },
+  {
+    "source": "VMS_Technical_Implementation_Plan_v0_2.docx",
+    "markdown": "VMS_Technical_Implementation_Plan_v0_2.md",
+    "paragraphs": 45,
+    "tables": 14,
+    "rows": 94,
+    "chars": 21876,
+    "headings": 16,
+    "source_text_chars": 20012
+  },
+  {
+    "source": "VMS_Stage2_Technical_Document_Register_v0_2.docx",
+    "markdown": "VMS_Stage2_Technical_Document_Register_v0_2.md",
+    "paragraphs": 30,
+    "tables": 5,
+    "rows": 21,
+    "chars": 6531,
+    "headings": 7,
+    "source_text_chars": 5888
+  },
+  {
+    "source": "VMS_Pertanyaan_Mentor_Stage2.docx",
+    "markdown": "VMS_Pertanyaan_Mentor_Stage2.md",
+    "paragraphs": 3,
+    "tables": 1,
+    "rows": 14,
+    "chars": 3786,
+    "headings": 0,
+    "source_text_chars": 3322
+  },
+  {
+    "source": "VMS_Pertanyaan_Mentor_Stage1 (jawaban).docx",
+    "markdown": "VMS_Pertanyaan_Mentor_Stage1_jawaban.md",
+    "note": "read-only source conversion"
+  },
+  {
+    "source": "VMS_Stage2_AI_Agent_Handoff_README.txt",
+    "note": "Direproduksi verbatim dari TXT sumber; tidak ada metrik konversi (paragraphs/tables/rows/chars/headings/source_text_chars) karena file ini tidak dikonversi dari DOCX. Bukan hierarki aktif: bersifat HISTORICAL / SUPERSEDED."
+  }
+]
