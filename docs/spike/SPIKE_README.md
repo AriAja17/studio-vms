@@ -2,9 +2,10 @@
 
 **Status:** technical setup and spike only. **Coding gate: CLOSED.**
 **Branch:** `spike/db09-db10-integrity`
-**Remote:** `https://gitlab.com/PKLvmsproject/studio-vms.git` — branch
-`spike/db09-db10-integrity` berhasil di-push 4 Desember 2026 setelah akses Owner
-diberikan. Clean-clone dari remote terverifikasi 8/8 test PASS.
+**Remote:** `https://github.com/AriAja17/studio-vms.git` — branch
+`spike/db09-db10-integrity`. GitHub Actions `spike-verify` terverifikasi
+**completed successfully** (job `verify`). Clean-clone dari remote GitHub
+terverifikasi 8/8 test PASS. `.gitlab-ci.yml` sudah dihapus setelah migrasi.
 
 This repository contains a minimal NestJS + Prisma scaffold, a reviewed SQL
 migration and automated tests for two database integrity questions:

@@ -26,7 +26,7 @@ studio-vms/
 │   └── spike/             # laporan & panduan DB-09/DB-10
 ├── evidence/              # log hasil perintah (committed)
 ├── scripts/               # helper PostgreSQL terisolasi
-├── .gitlab-ci.yml         # verifikasi spike, bukan coding gate
+├── .github/workflows/     # GitHub Actions: spike-verify (bukan coding gate)
 └── package*.json          # dependency dipin + lockfile committed
 ```
 
@@ -57,6 +57,7 @@ npm run build
 npm run test:spike        # start + migrate + 8 test + stop PostgreSQL terisolasi
 ```
 
-Branch: `spike/db09-db10-integrity` — sudah berhasil di-push ke
-`https://gitlab.com/PKLvmsproject/studio-vms.git` setelah akses Owner diberikan.
-Status pipeline GitLab belum diverifikasi (perlu sign-in ke GitLab).
+Branch: `spike/db09-db10-integrity` — remote saat ini:
+`https://github.com/AriAja17/studio-vms.git`.
+Workflow GitHub Actions `spike-verify` berjalan pada push ke branch ini dan
+sudah diverifikasi **completed successfully** (job `verify`).
