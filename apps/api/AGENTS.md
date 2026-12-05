@@ -6,6 +6,8 @@ sesuai otorisasi terbatas Owner. Ini scaffold minimal NestJS + Prisma, bukan
 aplikasi produksi.
 Otorisasi A1 hanya untuk fondasi database lokal; bukan implementasi fitur
 produksi.
+A2-B2 menambah adapter email SMTP provider-neutral (Nodemailer 10.6.3, approved)
+untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved).
 
 ## Yang boleh
 
@@ -40,6 +42,27 @@ produksi.
   wajib, append-only, redaksi ketat, rollback atomik setelah mutasi yang sudah
   dieksekusi untuk assign/revoke/replace, kombinasi hapus dua permission admin,
   konkuren revokasi last-admin, revokasi no-op tanpa audit, dan regresi policy).
+- `src/auth/smtp-token-delivery.ts` adalah adapter SMTP provider-neutral
+  (`TokenDeliveryPort`) untuk `VERIFY_EMAIL`/`SET_PASSWORD`/`RESET_PASSWORD`.
+  Config env: `SMTP_HOST` (default `127.0.0.1`), `SMTP_PORT` (default `1025`),
+  `SMTP_SECURE` (default `false`, strict parse: hanya `true/false/1/0/yes/no`,
+  invalid non-empty => `EMAIL_DELIVERY_CONFIG_INVALID`), `SMTP_FROM` (default
+  `VMS <no-reply@vms.local>`), `SMTP_USER`/`SMTP_PASS` opsional (keduanya wajib
+  bila salah satu diisi). Fail closed pada config invalid; tidak ada fallback
+  Noop; tidak log token/body/credential. Bounded retry: max **3** total attempts
+  (hard max, no silent clamp), backoff singkat; retry 4xx/network transient,
+  no retry 5xx permanent. Error stabil: `EMAIL_DELIVERY_FAILED` /
+  `EMAIL_DELIVERY_CONFIG_INVALID`. Belum ada durable outbox/queue/scheduler;
+  outcome SMTP uncertain dapat berarti duplicate delivery (terbatas, didokumentasikan).
+  `AccountService.requestPasswordReset()` tetap enumeration-safe saat delivery
+  gagal untuk akun yang ada (shape `{accepted:true}` identik; sinyal operasional
+  internal tersanitasi, kode stabil saja; error non-delivery tidak ditelan).
+- `docker-compose.mailpit.yml` (isolated) menjalankan Mailpit untuk dev/CI test:
+  SMTP `127.0.0.1:1025`, Web UI/API `http://127.0.0.1:8025`, image pinned
+  `axllent/mailpit:v1.34.1`, healthcheck `/mailpit readyz`, tanpa kredensial prod.
+- `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
+  berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
+  tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).
 
 ## Yang dilarang
 
@@ -47,9 +70,12 @@ produksi.
   produksi, login/session/guard, hash-chain, audit lanjutan, atau mutasi
   account lifecycle tanpa konfirmasi Owner (disertai bukti test). Auth service
   A2a, RBAC service-only A3, dan audit minimum A3a hanya sesuai otorisasi
-  terbatas yang tercatat; semuanya tetap tanpa HTTP.
+  terbatas yang tercatat; semuanya tetap tanpa HTTP. Adapter SMTP A2-B2 juga
+  tetap tanpa HTTP controller/route.
 - Memakai kredensial produksi atau data produksi.
 - Mengubah constraint DB-09/DB-10 tanpa konfirmasi Owner (disertai bukti test).
+- Menambah dependency selain `nodemailer@10.6.3` (approved A2-B2) tanpa
+  persetujuan Supervisor terpisah.
 
 ## Aturan teknis
 

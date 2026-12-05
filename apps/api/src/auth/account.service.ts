@@ -1,6 +1,8 @@
 // A2 account services. Library/service layer only: no controllers or
-// public HTTP routes in this increment. No email adapter, session, OTP,
-// invitation, or account lifecycle status changes.
+// public HTTP routes in this increment. No session, OTP, invitation, or
+// account lifecycle status changes. Token delivery uses an explicit
+// TokenDeliveryPort (external email adapter may be configured); no delivery
+// secrets/tokens are returned or logged by this service.
 import { PrismaClient } from '@prisma/client';
 import { PasswordService } from './password.service';
 import {
@@ -56,6 +58,12 @@ function validatePasswordInput(value: unknown): string {
   const password = requireText(value, 'PASSWORD');
   if (password.length > 1024) throw new Error('INVALID_PASSWORD');
   return password;
+}
+
+function emitOperationalSignal(code: string): void {
+  // Sanitized operational signal: stable code only. No email, user ID, token,
+  // hash, or message body.
+  console.error(JSON.stringify({ signal: 'account.operational', code }));
 }
 
 export class AccountService {
@@ -189,20 +197,33 @@ export class AccountService {
     return this.setPasswordWithPurpose(rawToken, password, 'RESET_PASSWORD');
   }
 
-  // Enumeration-safe: identical safe shape whether or not the account exists.
+  // Enumeration-safe: identical safe shape whether or not the account exists,
+  // including when delivery fails for a known account. `accepted: true` means
+  // the request was accepted, not that SMTP delivered the message.
   async requestPasswordReset(email: string): Promise<PasswordResetRequestResult> {
     assertTokenDeliveryConfigured(this.delivery);
     const normalized = normalizeEmail(email);
     const user = await this.prisma.user.findUnique({ where: { email: normalized } });
     if (!user) return { accepted: true };
     const reset = await this.tokens.issue('RESET_PASSWORD', user.id);
-    await this.delivery.deliver({
-      purpose: 'RESET_PASSWORD',
-      userId: user.id,
-      email: normalized,
-      rawToken: reset.rawToken,
-      expiresAt: reset.expiresAt,
-    });
+    try {
+      await this.delivery.deliver({
+        purpose: 'RESET_PASSWORD',
+        userId: user.id,
+        email: normalized,
+        rawToken: reset.rawToken,
+        expiresAt: reset.expiresAt,
+      });
+    } catch (err) {
+      // Preserve enumeration safety: known-account delivery failure returns the
+      // same safe shape as unknown-account requests. Only swallow the stable
+      // delivery failure; unrelated DB/programming errors still propagate.
+      if (err instanceof Error && err.message === 'EMAIL_DELIVERY_FAILED') {
+        emitOperationalSignal('PASSWORD_RESET_DELIVERY_FAILED');
+        return { accepted: true };
+      }
+      throw err;
+    }
     return { accepted: true };
   }
 

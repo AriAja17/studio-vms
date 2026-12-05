@@ -1,0 +1,81 @@
+﻿=== A2-B2 Email Delivery Foundation with Mailpit (6 Desember 2026) ===
+Date: 2026-12-06
+Scope: minimal provider-neutral SMTP email delivery foundation (Nodemailer + Mailpit dev/CI).
+Coding Gate: CLOSED. No commit/push.
+
+=== Pre-checks ===
+- Node: v26.5.0 (repo .nvmrc/package.json engines node 26.5.0, npm 12.0.1) -- compatible with nodemailer@10.6.3 (engines >=20.0.0).
+- npm: 12.0.1
+- nodemailer@10.6.3: types bundled (./dist/cjs/nodemailer.d.ts), no @types/nodemailer needed.
+- Existing CI: .github/workflows/spike.yml runs spike-verify only (no services/A2 tests). No CI redesign; Mailpit CI integration NOT claimed active.
+- Docker/Mailpit runtime in this env: docker not installed (`docker` not recognized); mailpit binary not found. Mailpit integration tests NOT RUN/BLOCKED.
+
+=== Dependency (Supervisor-approved only) ===
+$ npm install --save-exact --save nodemailer@10.6.3 --workspace @studio-vms/api
+Result: added 1 package (nodemailer@10.6.3). No other dependency added.
+Manifest: apps/api/package.json adds "nodemailer": "10.6.3" (exact, no range).
+Lockfile: package-lock.json updated (nodemailer@10.6.3). No other manifest changes.
+
+=== A2-B2 Final Review Corrections applied ===
+1) smtp-token-delivery.ts: maxAttempts hard maximum enforced as 3 total attempts (reject >3 with EMAIL_DELIVERY_CONFIG_INVALID; no silent clamp). Default remains 3; lower explicit limits allowed.
+2) smtp-token-delivery.ts: loadSmtpConfigFromEnv() strict SMTP_SECURE parsing. Accepts only true/false/1/0/yes/no (case-insensitive). Empty/unset => default false. Any other non-empty value => EMAIL_DELIVERY_CONFIG_INVALID before return (no coercion to false).
+3) account.service.ts: requestPasswordReset() remains enumeration-safe when delivery fails for known account. SmtpTokenDelivery.deliver() still throws EMAIL_DELIVERY_FAILED; account service catches only EMAIL_DELIVERY_FAILED for reset, emits sanitized internal operational signal (stable code only: {"signal":"account.operational","code":"PASSWORD_RESET_DELIVERY_FAILED"}; no email/userId/token/hash/body), returns identical safe shape {accepted:true}. Unrelated errors are not swallowed. Top-of-file stale comment updated (external email adapter exists).
+
+=== Files added/changed (this work package) ===
+- apps/api/src/auth/smtp-token-delivery.ts (new) -- SmtpTokenDelivery implements TokenDeliveryPort; env config; fail-closed validation; bounded retry; no token/body/credential logging.
+- apps/api/src/auth/account.service.ts (modified) -- enum-safe reset on EMAIL_DELIVERY_FAILED + sanitized operational signal; stale comment updated.
+- apps/api/test/a2-email-delivery.test.mjs (new) -- Mailpit integration tests + non-Mailpit failure/config/guard tests.
+- apps/api/test/a2-account.test.mjs (modified) -- A2-10 reset enumeration safety on delivery failure.
+- docker-compose.mailpit.yml (new) -- isolated Mailpit (axllent/mailpit:v1.34.1), SMTP 127.0.0.1:1025, UI 127.0.0.1:8025, healthcheck /mailpit readyz.
+- apps/api/package.json, package-lock.json -- nodemailer@10.6.3 exact.
+- apps/api/AGENTS.md, docs/core/STATE.md, docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md -- relevant sections only.
+- evidence/16-a2-b2-email-delivery.log (this file).
+
+=== Commands (exact) ===
+$ npm run typecheck  => EXIT=0
+$ npm run build      => EXIT=0
+$ node --test apps/api/test/a2-email-delivery.test.mjs => EXIT=1 (BLOCKED: Mailpit not reachable)
+  tests 9, pass 8, fail 1, skipped 0
+  FAIL (BLOCKED marker, not a delivery failure): "A2-B2 Mailpit integration BLOCKED (Mailpit not reachable)"
+    reason: Mailpit API not reachable at http://127.0.0.1:8025. Docker not installed; mailpit binary not found.
+  PASS: A2-B2-05 connection failure handled without false delivery success (EMAIL_DELIVERY_FAILED)
+  PASS: A2-B2-06 transient failure retry bounded to 3 attempts
+  PASS: A2-B2-07 permanent SMTP recipient rejection not retried indefinitely (5xx => 1 attempt)
+  PASS: A2-B2-08 explicit Noop remains opt-in only and missing delivery fails closed
+  PASS: A2-B2-09 SMTP config validation fails closed (no silent fallback) + Mailpit defaults
+  PASS: A2-B2-10 email content contains token as code (no fabricated URL) and expiry info
+  PASS: A2-B2-11 maxAttempts hard maximum is 3 (no silent clamp)
+  PASS: A2-B2-12 SMTP_SECURE env parsing is strict and fail-closed
+$ node --test apps/api/test/a2-account.test.mjs     => EXIT=0 (10 tests, 10 pass, 0 fail) [includes A2-10]
+$ node --test apps/api/test/a1-foundation.test.mjs  => EXIT=0 (2 tests, 2 pass, 0 fail)
+$ node --test apps/api/test/a3-rbac.test.mjs        => EXIT=0 (9 tests, 9 pass, 0 fail)
+$ node --test apps/api/test/a3a-audit.test.mjs      => EXIT=0 (20 tests, 20 pass, 0 fail)
+$ node --test apps/api/test/spike.test.mjs          => EXIT=0 (13 tests, 13 pass, 0 fail)
+
+=== Mailpit integration status ===
+NOT RUN / BLOCKED in this environment.
+Reason: Docker not installed (`docker` command not found) and `mailpit` binary not found.
+Required Mailpit-dependent cases (VERIFY_EMAIL/SET_PASSWORD/RESET_PASSWORD delivery, recipient/subject/content/token presence in intended email content, no raw-token logging via real Mailpit send) are implemented in a2-email-delivery.test.mjs but NOT executed.
+Non-Mailpit cases executed and PASS (failure handling, bounded retry, permanent rejection, fail-closed config/missing delivery, Noop opt-in, token-as-code/no URL, maxAttempts hard max 3, strict SMTP_SECURE parsing).
+Do NOT count Mailpit integration tests as PASS. No fabricated integration evidence.
+
+=== Behavior / safety notes ===
+- SMTP adapter validates config at construction (host/port/secure/from; optional auth pair). Invalid => EMAIL_DELIVERY_CONFIG_INVALID.
+- maxAttempts: hard max 3 total attempts including first; no silent clamp; default 3.
+- SMTP_SECURE: strict parse (true/false/1/0/yes/no, case-insensitive); invalid non-empty => EMAIL_DELIVERY_CONFIG_INVALID; no coercion to false.
+- No silent Noop fallback. Missing delivery remains TOKEN_DELIVERY_NOT_CONFIGURED (existing A2-B1).
+- Success only when SMTP accepts intended recipient. Accept missing/rejected => EMAIL_DELIVERY_FAILED.
+- Bounded retry: max 3 total attempts, short backoff (100ms * attempt default). Retry 4xx/network transient. No retry 5xx permanent.
+- No raw token/message body/password/credential/SMTP-debug logging. Errors mapped to stable codes.
+- Password reset remains enumeration-safe on delivery failure (identical {accepted:true} shape for existing/unknown/delivery-failed-known). Delivery failure reported via sanitized internal operational signal (stable code only).
+- Delivery semantics limitation: if SMTP outcome uncertain after accept (e.g. connection drop), caller receives EMAIL_DELIVERY_FAILED; duplicate delivery possible. No durable outbox/queue/scheduler.
+- Email contains one-time token as clearly identified code + expiry (24h). No fabricated action-link URL. Action-link/endpoint contract deferred to A2-B3.
+- Existing A2a/A2-B1 behavior preserved (A2 10/10 PASS).
+
+=== Limitations / deferred ===
+- Mailpit integration tests NOT RUN/BLOCKED in this env (no Docker/Mailpit).
+- CI Mailpit integration not configured/verified (existing CI is spike-only; no redesign).
+- Production email provider TBD (R-08 partially resolved, not fully closed).
+- Action-link/endpoint contract for verify/reset/set-password email not approved; token code sent instead (deferred A2-B3).
+- No durable outbox/background retry/queue/scheduler.
+- No login/logout/session/invitation/lifecycle endpoints. No schema/migration changes.

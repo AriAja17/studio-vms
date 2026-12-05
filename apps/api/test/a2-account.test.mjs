@@ -22,6 +22,7 @@ const {
   TOKEN_DELIVERY_NOT_CONFIGURED,
   assertTokenDeliveryConfigured,
 } = require('../dist/auth/token-delivery.js');
+const { EMAIL_DELIVERY_FAILED } = require('../dist/auth/smtp-token-delivery.js');
 const A2_DB = 'vms_a2';
 
 let instance;
@@ -450,4 +451,66 @@ test('A2-09 explicit delivery adapters: Fake works; Noop is opt-in non-deliverin
   });
   assert.ok(noopToken, 'token record exists; NoopTokenDelivery explicitly discards delivery only');
   console.log('A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true');
+});
+
+test('A2-10 password reset stays enumeration-safe when delivery fails for known account', async () => {
+  class FailingDelivery {
+    constructor(errorMessage) { this.errorMessage = errorMessage; this.calls = []; }
+    deliver(message) { this.calls.push({ ...message }); throw new Error(this.errorMessage); }
+  }
+
+  // Existing account with successful delivery (control)
+  delivery.clear();
+  const ok = await accounts.requestPasswordReset('a2-one@example.test');
+  const okMsg = delivery.latest('RESET_PASSWORD');
+
+  // Unknown account
+  delivery.clear();
+  const unknown = await accounts.requestPasswordReset('nobody-enum@example.test');
+
+  // Existing account with EMAIL_DELIVERY_FAILED
+  const failing = new FailingDelivery(EMAIL_DELIVERY_FAILED);
+  const svcFail = new AccountService(prisma, undefined, failing);
+  const beforeTokens = await prisma.oneTimeToken.count({ where: { type: 'RESET_PASSWORD' } });
+  const { value: failed, logs } = await captureConsole(() =>
+    svcFail.requestPasswordReset('a2-one@example.test'),
+  );
+  const afterTokens = await prisma.oneTimeToken.count({ where: { type: 'RESET_PASSWORD' } });
+
+  // Identical safe result shape in all three cases
+  assert.deepEqual(ok, { accepted: true });
+  assert.deepEqual(unknown, { accepted: true });
+  assert.deepEqual(failed, { accepted: true });
+  assert.deepEqual(Object.keys(ok), Object.keys(unknown));
+  assert.deepEqual(Object.keys(unknown), Object.keys(failed));
+
+  // Token was issued for the known-account failing case (delivery failed after issuance) but
+  // the caller receives the same safe accepted shape (no enumeration/oracle).
+  assert.equal(afterTokens, beforeTokens + 1, 'token issuance occurred before delivery attempt');
+  assert.equal(failing.calls.length, 1);
+  assert.equal(failing.calls[0].purpose, 'RESET_PASSWORD');
+  assert.equal(failing.calls[0].email, 'a2-one@example.test');
+
+  // Sanitized internal operational signal only (stable code), no sensitive data.
+  const signalLines = logs.filter((l) => l.includes('PASSWORD_RESET_DELIVERY_FAILED'));
+  assert.equal(signalLines.length >= 1, true, 'sanitized operational signal must be emitted');
+  for (const line of logs) {
+    assert.equal(line.includes('a2-one@example.test'), false, 'signal/log must not contain email');
+    assert.equal(line.includes(failing.calls[0].rawToken), false, 'signal/log must not contain raw token');
+    assert.equal(line.includes(okMsg?.rawToken ?? '__none__'), false, 'signal/log must not contain raw token');
+  }
+  // The emitted signal is a stable code only.
+  assert.equal(signalLines.some((l) => l.includes('"code":"PASSWORD_RESET_DELIVERY_FAILED"')), true);
+
+  // Unrelated errors must not be swallowed.
+  class BrokenDelivery {
+    deliver() { throw new Error('UNRELATED_BUG'); }
+  }
+  const svcBroken = new AccountService(prisma, undefined, new BrokenDelivery());
+  await assert.rejects(
+    () => svcBroken.requestPasswordReset('a2-one@example.test'),
+    (e) => e instanceof Error && e.message === 'UNRELATED_BUG',
+  );
+
+  console.log('A2-10 PASS reset_enumeration_safe_on_delivery_failure=true identical_shape=true sanitized_signal=true unrelated_not_swallowed=true');
 });
