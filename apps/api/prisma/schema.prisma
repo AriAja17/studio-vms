@@ -294,3 +294,26 @@ model OneTimeToken {
   @@index([userId], map: "one_time_tokens_user_id_idx")
   @@map("one_time_tokens")
 }
+
+// --- A3a audit minimum ------------------------------------------------------
+// Append-only is enforced by a PostgreSQL BEFORE UPDATE OR DELETE reject
+// trigger in migration 20261205030000_a3a_audit_minimum (not expressible in
+// Prisma). chain_prev_hash/chain_hash are nullable Fase D placeholders only:
+// no hashing, integrity verification or hash-chain is implemented here.
+// No FK to actor/target domain records; audit rows survive domain changes.
+model AuditLogEntry {
+  id                        String    @id @default(uuid()) @db.Uuid
+  occurredAt                DateTime  @map("occurred_at") @db.Timestamptz(6)
+  actorType                 String    @map("actor_type")
+  actorId                   String?   @map("actor_id")
+  action                    String
+  targetType                String    @map("target_type")
+  targetId                  String?   @map("target_id")
+  beforeAfterSummaryRedacted String  @map("before_after_summary_redacted")
+  correlationId             String    @map("correlation_id")
+  chainPrevHash             String?   @map("chain_prev_hash")
+  chainHash                 String?   @map("chain_hash")
+
+  @@index([occurredAt, actorId, targetType, targetId], map: "audit_log_entries_lookup_idx")
+  @@map("audit_log_entries")
+}

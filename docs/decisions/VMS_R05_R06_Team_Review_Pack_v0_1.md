@@ -315,6 +315,16 @@ API §4 ↔ RBAC §5 consistency: the endpoint-to-permission mapping is an appro
 | R-06 | Written agreement of RBAC mapping and critical handling | See §9 approval record | Backend + QA (+ Security review) | PASS / APPROVED — Team Review Complete |
 | R-09 | Branch protection / PR review / pipeline process | Separate team process item, not a blocker for this pack content | Group Owner + team | NOT VERIFIED |
 
+Catatan sinkronisasi AUDIT-01 (5 Des 2026): sumber otoritatif tetap keputusan
+SEC-07 pada `docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md:65`
+(fail-closed, 4 Des 2026). Label PROPOSED lama di
+`docs/design/VMS_API_Specification_v0_2.md:330` telah disinkronkan dengan
+keputusan tersebut. Baris AUDIT-01 dan §8 di atas sengaja dipertahankan apa
+adanya sebagai catatan historis; status R-05/R-06 **PASS / APPROVED — Team
+Review Complete** tidak diubah, dan persetujuan tim tidak pernah menutup
+AUDIT-01. Implementasi A3a dan buktinya dicatat di register WF-14 serta
+`evidence/13-a3a-audit-minimum.log`.
+
 Approved business decisions are not reopened here: 1.261, 1.267–1.274, PAY-01/OI-33, OI-39, OI-40/API-15/PAY-06, OI-12 and OI-13 remain as approved on 4 December 2026 (`SRS:19`, `CR:104-109`, `CR:33-34`).
 
 ## 9. Team review / approval record

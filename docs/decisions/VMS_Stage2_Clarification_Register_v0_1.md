@@ -156,6 +156,7 @@ diambil hanya sinkronisasi DDD dengan keputusan tersebut; bukan keputusan baru.
 | WF-11 | Otorisasi terbatas untuk A0 close-out + inkremen pertama A1 (DB foundation) di working tree lokal: migration/schema aditif untuk delapan entitas inti + tabel pendukung, satu test fondasi, dan bukti lokal. Tidak membuka Coding Gate Fase A; DDD v0.2 Candidate dipakai sebagai basis field minimum; `timestamptz` UTC instants bersifat sementara (OI-09 tetap terbuka). | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v1 ACC (Fast-Track A0/A1) |
 | WF-12 | Otorisasi terbatas untuk A2a Customer Account & Credentials **service-only** di working tree lokal: tambahan tipe/model `one_time_tokens`, service account/password/token, migration aditif `20261205020000_a2_account_foundation`, satu test fondasi, dan bukti lokal. Tanpa controller HTTP, session, invitation, OTP, email adapter, status akun baru, dependency/CI baru, atau keputusan bisnis baru. Tidak membuka Coding Gate Fase A; tidak mengubah status OI/R yang tercatat. | DECIDED | Owner (Ari) | 5 Des 2026 | Otorisasi terbatas A2a (ACC 5 Des 2026) |
 | WF-13 | Otorisasi terbatas A3 RBAC **service-only** (ACC 5 Des 2026): seed empat built-in role dan 63 kode permission yang disetujui dengan flag critical-nya, **nol grant `role_permissions`**, effective permission additive tanpa cache persisten, policy restricted delegation dan last-admin dry-run, serta seluruh mutasi kritis fail-closed (`CRITICAL_AUDIT_REQUIRED`) sampai A3a. Tanpa controller/HTTP, guard, session, audit, migrasi, dependency, atau keputusan bisnis baru; enam nama kritis kanonik dipertahankan apa adanya. | DECIDED | Owner (Ari) | 5 Des 2026 | ACC eksekusi A3 RBAC Basic |
+| WF-14 | Otorisasi terbatas A3a Audit Minimum (target penyelesaian Phase A-Alpha): tabel `audit_log_entries` dengan field wajib dan placeholder hash nullable, trigger penolak UPDATE/DELETE (SQLSTATE 42501 / `AUDIT_IMMUTABLE`), `AuditService` dengan `correlationId` eksplisit dan metadata teredaksi, serta mutasi RBAC kritis yang didukung model saat ini (assign role, revoke role, replace role permissions) dalam satu transaksi Prisma bersama audit append. AUDIT-01 memakai keputusan fail-closed 4 Des 2026 pada baris SEC-07; API §330 disinkronkan. Tanpa HTTP, session, hash-chain, grant/default admin, dependency baru, atau perubahan status R/OI. | DECIDED | Owner (Ari) | 5 Des 2026 | Phase A-Alpha completion target (A3a) |
 
 Catatan pelaksanaan WF-11 (5 Des 2026): otorisasi ini tidak mengubah status
 OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
@@ -180,6 +181,32 @@ setiap baris user yang ada dianggap aktif/eligible; ini batasan yang harus
 ditinjau saat account lifecycle diotorisasi. Pemeriksaan last-admin hanya
 dry-run policy, bukan izin mutasi. DR-AUTH-01, R-08, OI-37, AUDIT-01, R-04,
 OI-26, dan Coding Gate sengaja tidak diubah; A3a tetap terpisah.
+
+Catatan pelaksanaan WF-14 (5 Des 2026): A3a telah **diimplementasikan lokal**.
+Bukti `evidence/13-a3a-audit-minimum.log`: 12/12 test A3a PASS (fresh + upgrade
+`prisma migrate deploy`, checksum lama stabil, kolom wajib, append-only, redaksi,
+rollback atomik saat audit gagal, dan tanpa mutasi tanpa audit); regresi A3 9/9,
+spike 13/13, A1 2/2, A2a 4/4. Sumber otoritatif AUDIT-01 adalah baris SEC-07
+(4 Des 2026, fail-closed); label PROPOSED lama di API §330 disinkronkan tanpa
+membuka R-05/R-06. Koneksi development memakai superuser sehingga reject trigger
+menjadi enforcement utama; role aplikasi terbatas tetap defense-in-depth masa
+depan. Event terimplementasi: role assignment, role revocation, dan penggantian
+permission role. Deferred: account lifecycle (A2), Order, Payment, dan scheduler;
+deactivate/reactivate tetap fail-closed (`CRITICAL_AUDIT_REQUIRED`). Belum ada
+commit/push untuk A3a; Coding Gate CLOSED.
+
+Koreksi review minimum A3a (5 Des 2026, lokal, belum di-commit): last-admin
+diproyeksikan sebagai satu state pengganti penuh dan diperiksa dalam transaksi
+SERIALIZABLE dengan advisory lock + retry konflik serialisasi; `revokeRole()`
+menolak user/assignment yang tidak ada atau sudah revoked dengan
+`ROLE_ASSIGNMENT_NOT_FOUND`/`TARGET_USER_NOT_FOUND` dan tidak menulis audit
+sukses untuk no-op; proof rollback memperbaiki urutan sehingga mutasi dieksekusi
+sebelum audit append gagal (CHECK `correlation_id`) untuk assign/revoke/replace;
+redaksi metadata kini allowlist ketat berbasis tipe (tanpa `note`/`reason`
+free-text), menolak nested object/array tidak sah, dan mengganti nilai string
+yang terdeteksi mengandung credential material. Bukti 20/20 A3a PASS + regresi
+9/9, 13/13, 2/2, 4/4 di `evidence/13-a3a-audit-minimum.log`. Tidak ada perubahan
+status R-05/R-06, OI, atau Coding Gate.
 
 Catatan pelaksanaan WF-09/WF-10 (5 Des 2026): migration lama diverifikasi
 `git diff --exit-code HEAD -- <path>` bersih; bukti 13/13 test PASS, skenario

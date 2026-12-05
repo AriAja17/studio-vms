@@ -327,7 +327,7 @@ Semua command pada bagian ini wajib Idempotency-Key (lihat matriks §2) agar ret
 
 - Critical permission changes in Fase A-C: direct Super Admin action, Audit Log required, no approval workflow until FR-RBAC-08 through 16 are implemented.
 
-- Fase A-C fail-closed audit rule - PROPOSED security design, pending Security + Product Owner confirmation (not approved): every critical permission mutation and its Audit Log append MUST be committed in one durable transaction. If the audit append fails, the permission mutation MUST be rolled back and the request denied; no mutation without audit and no best-effort/asynchronous logging. This applies to Super Admin direct changes under FR-RBAC-07 / 1.263 and to atomic execution in FR-RBAC-16; permission cache is invalidated only after both commits succeed.
+- Fase A-C fail-closed audit rule — DECIDED (authoritative source: `docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md:65`, SEC-07, Disetujui 4 Des 2026; status wording disinkronkan 5 Des 2026): every critical permission mutation and its Audit Log append MUST be committed in one durable transaction. If the audit append fails, the permission mutation MUST be rolled back and the request denied; no mutation without audit and no best-effort/asynchronous logging. This applies to Super Admin direct changes under FR-RBAC-07 / 1.263 and to atomic execution in FR-RBAC-16; permission cache is invalidated only after both commits succeed. R-05/R-06 approval status is unchanged.
 
 - Do not return raw credential hash, verification/reset/invitation token, secret, complete webhook secrets, internal Audit Log chain keys, or unrestricted technical logs.
 
