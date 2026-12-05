@@ -15,6 +15,7 @@ Status paket tetap **Candidate for Technical Review**. Fase aktif dan status cod
 
 - [Alur kerja agent Backend](core/WORKFLOW.md)
 - [State / status kerja terkini](core/STATE.md)
+- [Scope MVP satu alur utama](core/SCOPE_MVP.md)
 - [README Stage 2 v0.2 (kanonik)](core/README_VMS_Stage2_v0_2.md)
 - [SRS Stage 1 Candidate v1.4](core/VMS_SRS_Stage1_Candidate_v1_4.md)
 - [Project Overview v1.5](core/VMS_Project_Overview_v1_5.md)

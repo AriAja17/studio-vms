@@ -42,6 +42,22 @@ dan jalani fase RENCANA. Urutan baca konteks: `AGENTS.md` ini,
 setelah Owner memberi `ACC`. Di akhir tugas, perbarui `docs/core/STATE.md` dan
 register keputusan.
 
+## Aturan untuk OpenCode orchestrator (khusus repo ini)
+
+- Urutan baca: `AGENTS.md` ini, [`docs/core/STATE.md`](docs/core/STATE.md),
+  [`docs/core/README_VMS_Stage2_v0_2.md`](docs/core/README_VMS_Stage2_v0_2.md),
+  register keputusan
+  ([`VMS_Stage2_Clarification_Register_v0_1.md`](docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md)),
+  lalu [`docs/core/WORKFLOW.md`](docs/core/WORKFLOW.md).
+- Wajib menjalani fase RENCANA (format tetap WORKFLOW §2) lalu **berhenti**
+  sampai Owner membalas `ACC`.
+- `.agent/handoff/task.md` wajib memuat: pembaruan `docs/core/STATE.md`,
+  pembaruan register bagian G bila ada keputusan baru, dan path log bukti
+  `evidence/NN-<slug>.log`.
+- Commit wajib bertanda tangan; push hanya jika pesan tugas berisi
+  `Push: ya`.
+- Laporan akhir memakai format tetap WORKFLOW §8.
+
 ## Toolchain dan verifikasi
 
 Sumber tunggal: [`README.md`](README.md) bagian "Toolchain yang dipin" dan

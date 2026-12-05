@@ -117,3 +117,16 @@ dipakai Frontend, atau fase aktif di `STATE.md` memasuki integrasi Frontend
 (aplikasi frontend, landing page, dashboard), agent menulis di rencana butir
 **"Transisi Frontend: workflow perlu disinkronkan dengan Frontend Developer"**
 dan tidak menganggap workflow ini berlaku untuk pekerjaan Frontend.
+
+## 11. Mode Kebut (MVP)
+
+Berlaku hanya untuk lingkup MVP ([`SCOPE_MVP.md`](SCOPE_MVP.md), WF-18) saat
+Owner menyatakan Mode Kebut aktif.
+
+- Dokumen SRS/SAD/DDD/Plan **dibekukan**; jangan mengubahnya selama Mode Kebut.
+- Satu rencana per hari untuk satu potongan; ACC harian boleh singkat.
+- Tes fokus: invarian uang (Price Snapshot + DP) dan bentrok jadwal, plus satu
+  tes alur utama.
+- Log bukti dikumpulkan di akhir hari ke `evidence/NN-<slug>.log`.
+- Push setiap hari hanya bila pesan tugas berisi `Push: ya`.
+- Garis potong dan bonus mengikuti `SCOPE_MVP.md`.
