@@ -158,6 +158,22 @@ Catatan sinkronisasi (5 Des 2026): kolom `blocked_start`/`blocked_end` pada
 reservasi otoritatif `resource_reservations` yang dijelaskan di §5 dan §7 —
 bukan oleh constraint per tabel pada kedua entitas tersebut.
 
+Catatan tindak lanjut non-blocking (A2a service-only, 5 Desember 2026) —
+bukan blocker implementasi saat ini, tidak mengubah desain yang telah disetujui,
+status OI/R, maupun Coding Gate:
+
+1. `one_time_tokens.user_id` tetap **nullable**; belum ada keputusan untuk
+   menjadikannya wajib.
+2. Pembuatan user dan penerbitan token **belum atomik** dalam satu transaksi;
+   perlu ditindaklanjuti pada work package terpisah.
+3. Raw token hanya diproses secara internal dan **tidak boleh** mencapai response
+   HTTP maupun log; invariant ini tetap berlaku saat adapter/endpoint ditambahkan.
+4. Kebijakan password lengkap **belum diputuskan** (validasi saat ini minimal);
+   kompleksitas, rotasi, dan lockout tetap menjadi keputusan Owner/Security.
+
+Keempat butir di atas adalah follow-up, bukan keputusan bisnis baru dan bukan
+alasan untuk membuka kembali atau mendesain ulang A2a.
+
 # 5. Aturan relasi dan constraint yang wajib diuji
 
 | **Area** | **Constraint / invariant** | **Catatan implementasi** |

@@ -154,9 +154,17 @@ diambil hanya sinkronisasi DDD dengan keputusan tersebut; bukan keputusan baru.
 | WF-09 | Migration lama `20261204000000_db09_db10_spike` dipertahankan identik dengan HEAD; seluruh perubahan F1/F4 ditempatkan di migration lanjutan `20261205000000_oi26_db09_upgrade`. Dependent EXCLUDE/CHECK di-drop eksplisit sebelum kolom di-drop; data lama yang tidak memenuhi constraint menghentikan migration. Upgrade diuji dengan `prisma migrate deploy` asli; catatan `_prisma_migrations` tidak ditulis manual. | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v3 ACC (F1) |
 | WF-10 | Satu reservation row = satu booking untuk satu jenis equipment; `quantity Int?` nullable — STUDIO NULL, EQUIPMENT integer positif. Kapasitas = `SUM(quantity)` reservation aktif yang overlap, dengan lock semua pool row berurutan menurut `equipment_id` dan check + insert atomik. | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v3 ACC (F4) |
 | WF-11 | Otorisasi terbatas untuk A0 close-out + inkremen pertama A1 (DB foundation) di working tree lokal: migration/schema aditif untuk delapan entitas inti + tabel pendukung, satu test fondasi, dan bukti lokal. Tidak membuka Coding Gate Fase A; DDD v0.2 Candidate dipakai sebagai basis field minimum; `timestamptz` UTC instants bersifat sementara (OI-09 tetap terbuka). | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v1 ACC (Fast-Track A0/A1) |
+| WF-12 | Otorisasi terbatas untuk A2a Customer Account & Credentials **service-only** di working tree lokal: tambahan tipe/model `one_time_tokens`, service account/password/token, migration aditif `20261205020000_a2_account_foundation`, satu test fondasi, dan bukti lokal. Tanpa controller HTTP, session, invitation, OTP, email adapter, status akun baru, dependency/CI baru, atau keputusan bisnis baru. Tidak membuka Coding Gate Fase A; tidak mengubah status OI/R yang tercatat. | DECIDED | Owner (Ari) | 5 Des 2026 | Otorisasi terbatas A2a (ACC 5 Des 2026) |
 
 Catatan pelaksanaan WF-11 (5 Des 2026): otorisasi ini tidak mengubah status
 OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
+
+Catatan pelaksanaan WF-12 (5 Des 2026): A2a telah **selesai lokal dan ditinjau Supervisor**.
+Bukti `evidence/11-a2-account-foundation.log`: 4/4 test A2 PASS, A1 2/2 dan spike 13/13
+tanpa regresi; token hanya disimpan sebagai hash SHA-256, sekali pakai, kedaluwarsa 24 jam.
+A2 keseluruhan tetap **incomplete**; A3 menjadi work package berikutnya; A3a dan A4 tetap
+**not started**. DR-AUTH-01, R-08, dan OI-37 sengaja tetap **unresolved**. Tidak ada
+commit, push, merge, PR, atau GitHub write.
 
 Catatan pelaksanaan WF-09/WF-10 (5 Des 2026): migration lama diverifikasi
 `git diff --exit-code HEAD -- <path>` bersih; bukti 13/13 test PASS, skenario

@@ -266,3 +266,31 @@ model PriceSnapshotLine {
 
   @@map("price_snapshot_lines")
 }
+
+// --- A2a account foundation -------------------------------------------------
+// Service-only increment. No HTTP controller, session, invitation, OTP or
+// account lifecycle status change. Raw token values are never persisted;
+// only SHA-256 hashes are stored. Expiry is 24 hours, single use.
+// Token type values are technical labels for the approved services, not
+// new business/account statuses.
+
+enum OneTimeTokenType {
+  VERIFY_EMAIL
+  SET_PASSWORD
+  RESET_PASSWORD
+
+  @@map("one_time_token_type")
+}
+
+model OneTimeToken {
+  id        String           @id @default(uuid()) @db.Uuid
+  type      OneTimeTokenType
+  tokenHash String           @unique @map("token_hash")
+  userId    String?          @map("user_id") @db.Uuid
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "one_time_tokens_user_id_idx")
+  @@map("one_time_tokens")
+}
