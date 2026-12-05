@@ -1,4 +1,4 @@
-// A2a account foundation tests. Service-only: no HTTP endpoint is exercised.
+// A2 account foundation tests. Service-only: no HTTP endpoint is exercised.
 // Run after `npm run build`: node --test apps/api/test/a2-account.test.mjs
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,13 +16,56 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const SCHEMA = resolve(ROOT, 'apps/api/prisma/schema.prisma');
 const PRISMA_CLI = resolve(ROOT, 'apps/api/node_modules/prisma/build/index.js');
 const { AccountService } = require('../dist/auth/account.service.js');
+const {
+  NoopTokenDelivery,
+  UnconfiguredTokenDelivery,
+  TOKEN_DELIVERY_NOT_CONFIGURED,
+  assertTokenDeliveryConfigured,
+} = require('../dist/auth/token-delivery.js');
 const A2_DB = 'vms_a2';
 
 let instance;
 let prisma;
 let accounts;
+let delivery;
 
 const hashOf = (raw) => createHash('sha256').update(raw).digest('hex');
+
+class FakeTokenDelivery {
+  constructor() {
+    this.messages = [];
+  }
+
+  deliver(message) {
+    // Test-only internal boundary. Captures raw token without exposing it via
+    // account operation results.
+    this.messages.push({ ...message });
+  }
+
+  clear() {
+    this.messages.length = 0;
+  }
+
+  latest(purpose, userId) {
+    for (let i = this.messages.length - 1; i >= 0; i -= 1) {
+      const message = this.messages[i];
+      if (message.purpose === purpose && (!userId || message.userId === userId)) return message;
+    }
+    return null;
+  }
+}
+
+function assertNoRawTokenInResult(result, rawTokens) {
+  const serialized = JSON.stringify(result);
+  for (const raw of rawTokens.filter(Boolean)) {
+    assert.equal(serialized.includes(raw), false, 'raw token must not appear in safe result');
+  }
+  assert.equal('verificationToken' in (result ?? {}), false);
+  assert.equal('passwordSetupToken' in (result ?? {}), false);
+  assert.equal('resetToken' in (result ?? {}), false);
+  assert.equal('tokens' in (result ?? {}), false);
+  assert.equal('tokenHash' in (result ?? {}), false);
+}
 
 function urlFor(database) {
   const url = new URL(config().url);
@@ -56,6 +99,27 @@ async function resetDatabase(database, create) {
   }
 }
 
+async function captureConsole(run) {
+  const logs = [];
+  const originals = {
+    log: console.log,
+    info: console.info,
+    warn: console.warn,
+    error: console.error,
+  };
+  for (const name of Object.keys(originals)) {
+    console[name] = (...args) => {
+      logs.push(args.map((v) => String(v)).join(' '));
+    };
+  }
+  try {
+    const value = await run();
+    return { value, logs };
+  } finally {
+    Object.assign(console, originals);
+  }
+}
+
 before(async () => {
   instance = await startPostgres();
   const url = urlFor(A2_DB);
@@ -68,7 +132,8 @@ before(async () => {
   assert.match(out, /All migrations have been successfully applied/);
   process.env.DATABASE_URL = url;
   prisma = new PrismaClient();
-  accounts = new AccountService(prisma);
+  delivery = new FakeTokenDelivery();
+  accounts = new AccountService(prisma, undefined, delivery);
   console.log(`A2_MIGRATE_DEPLOY: ${out.includes('4 migrations') ? '4 migrations applied' : 'deploy ok'}`);
 });
 
@@ -81,10 +146,14 @@ after(async () => {
 test('A2-01 registration stores only hashes and verification is single-use', async () => {
   assert.equal(existsSync(resolve(ROOT, 'apps/api/src/auth/auth.controller.ts')), false,
     'A2a must not expose HTTP controllers');
+  delivery.clear();
   const registration = await accounts.registerCustomer({
     fullName: 'A2 One', email: ' A2-One@Example.test ', password: 'first-secret', phone: '111',
   });
-  assert.ok(registration.verificationToken, 'raw token is available internally only');
+  assert.equal(registration.accountStatus, 'PENDING_VERIFICATION');
+  const delivered = delivery.latest('VERIFY_EMAIL', registration.userId);
+  assert.ok(delivered?.rawToken, 'raw token is available only via internal delivery boundary');
+  assertNoRawTokenInResult(registration, [delivered.rawToken]);
 
   const before = await prisma.user.findUnique({ where: { id: registration.userId } });
   assert.equal(before.email, 'a2-one@example.test');
@@ -96,28 +165,35 @@ test('A2-01 registration stores only hashes and verification is single-use', asy
   const token = await prisma.oneTimeToken.findFirst({
     where: { userId: registration.userId, type: 'VERIFY_EMAIL' },
   });
-  assert.equal(token.tokenHash, hashOf(registration.verificationToken));
-  assert.notEqual(token.tokenHash, registration.verificationToken);
+  assert.equal(token.tokenHash, hashOf(delivered.rawToken));
+  assert.notEqual(token.tokenHash, delivered.rawToken);
   const lifetime = token.expiresAt.getTime() - token.createdAt.getTime();
   assert.ok(lifetime >= 24 * 60 * 60 * 1000 - 2000 && lifetime <= 24 * 60 * 60 * 1000 + 2000);
 
-  const verified = await accounts.verifyEmail(registration.verificationToken);
+  const verified = await accounts.verifyEmail(delivered.rawToken);
   assert.ok(verified);
   const after = await prisma.user.findUnique({ where: { id: registration.userId } });
   assert.ok(after.emailVerifiedAt);
   assert.equal(after.accountStatus, 'PENDING_VERIFICATION', 'no new account status value');
-  assert.equal(await accounts.verifyEmail(registration.verificationToken), null, 'single use');
+  assert.equal(await accounts.verifyEmail(delivered.rawToken), null, 'single use');
   assert.equal(await accounts.verifyPassword(registration.userId, 'first-secret'), true);
   assert.equal(await accounts.verifyPassword(registration.userId, 'wrong'), false);
-  console.log('A2-01 PASS hash_only=true expiry_24h=true single_use=true no_status_invention=true');
+  console.log('A2-01 PASS hash_only=true expiry_24h=true single_use=true no_status_invention=true safe_result=true');
 });
 
 test('A2-02 assisted find-or-create is service-only and password setup is single-use', async () => {
+  delivery.clear();
   const first = await accounts.findOrCreateAssistedCustomer({
     fullName: 'A2 Two', email: 'a2-two@example.test', phone: '222',
   });
   assert.equal(first.created, true);
   assert.equal(first.accountStatus, 'PENDING_VERIFICATION');
+  const verifyMsg = delivery.latest('VERIFY_EMAIL', first.userId);
+  const setupMsg = delivery.latest('SET_PASSWORD', first.userId);
+  assert.ok(verifyMsg?.rawToken);
+  assert.ok(setupMsg?.rawToken);
+  assertNoRawTokenInResult(first, [verifyMsg.rawToken, setupMsg.rawToken]);
+
   const user = await prisma.user.findUnique({ where: { id: first.userId } });
   assert.equal(user.passwordHash, null, 'Staff must not create a password');
 
@@ -126,27 +202,32 @@ test('A2-02 assisted find-or-create is service-only and password setup is single
   });
   assert.equal(second.created, false);
   assert.equal(second.userId, first.userId);
-  assert.equal(second.tokens, null);
+  assert.equal(second.accountStatus, 'PENDING_VERIFICATION');
+  assertNoRawTokenInResult(second, [verifyMsg.rawToken, setupMsg.rawToken]);
   assert.equal(await prisma.user.count({ where: { email: 'a2-two@example.test' } }), 1);
 
-  const setup = await accounts.setupPassword(first.tokens.passwordSetup, 'setup-secret');
+  const setup = await accounts.setupPassword(setupMsg.rawToken, 'setup-secret');
   assert.ok(setup);
   assert.equal(await accounts.verifyPassword(first.userId, 'setup-secret'), true);
-  assert.equal(await accounts.setupPassword(first.tokens.passwordSetup, 'other-secret'), null);
-  console.log('A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true');
+  assert.equal(await accounts.setupPassword(setupMsg.rawToken, 'other-secret'), null);
+  console.log('A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true');
 });
 
 test('A2-03 concurrent password reset consumption yields exactly one winner', async () => {
+  delivery.clear();
   const registration = await accounts.registerCustomer({
     fullName: 'A2 Three', email: 'a2-three@example.test', password: 'old-secret',
   });
+  const registrationVerify = delivery.latest('VERIFY_EMAIL', registration.userId);
   const request = await accounts.requestPasswordReset('a2-three@example.test');
-  assert.equal(request.accepted, true);
-  assert.ok(request.resetToken);
+  assert.deepEqual(request, { accepted: true }, 'reset request returns safe shape only');
+  const resetMsg = delivery.latest('RESET_PASSWORD', registration.userId);
+  assert.ok(resetMsg?.rawToken);
+  assertNoRawTokenInResult(request, [resetMsg.rawToken, registrationVerify?.rawToken]);
 
   const results = await Promise.allSettled([
-    accounts.resetPassword(request.resetToken, 'new-pass-a'),
-    accounts.resetPassword(request.resetToken, 'new-pass-b'),
+    accounts.resetPassword(resetMsg.rawToken, 'new-pass-a'),
+    accounts.resetPassword(resetMsg.rawToken, 'new-pass-b'),
   ]);
   const winners = results.filter((r) => r.status === 'fulfilled' && r.value).length;
   assert.equal(winners, 1, 'only one concurrent consumption may win');
@@ -154,19 +235,22 @@ test('A2-03 concurrent password reset consumption yields exactly one winner', as
     || (await accounts.verifyPassword(registration.userId, 'new-pass-b'));
   assert.equal(passwordChanged, true);
   const used = await prisma.oneTimeToken.count({
-    where: { tokenHash: hashOf(request.resetToken), usedAt: { not: null } },
+    where: { tokenHash: hashOf(resetMsg.rawToken), usedAt: { not: null } },
   });
   assert.equal(used, 1);
-  console.log('A2-03 PASS concurrent_winners=1 used_once=true');
+  console.log('A2-03 PASS concurrent_winners=1 used_once=true safe_result=true');
 });
 
 test('A2-04 expired tokens and unknown emails stay safe and enumeration-free', async () => {
+  delivery.clear();
   const unknown = await accounts.requestPasswordReset('nobody-a2@example.test');
   assert.deepEqual(unknown, { accepted: true }, 'no token and no existence leak');
+  assert.equal(delivery.latest('RESET_PASSWORD'), null);
 
   const registration = await accounts.registerCustomer({
     fullName: 'A2 Four', email: 'a2-four@example.test', password: 'original-secret',
   });
+  const verifyMsg = delivery.latest('VERIFY_EMAIL', registration.userId);
   const rawExpired = `expired-${randomUUID()}`;
   await prisma.oneTimeToken.create({
     data: {
@@ -180,5 +264,190 @@ test('A2-04 expired tokens and unknown emails stay safe and enumeration-free', a
   const user = await prisma.user.findUnique({ where: { id: registration.userId } });
   assert.equal(user.emailVerifiedAt, null);
   await assert.rejects(() => accounts.setupPassword('unused-token', '   '), /INVALID_PASSWORD/);
-  console.log('A2-04 PASS expired_rejected=true enumeration_safe=true input_guard=true');
+  assertNoRawTokenInResult(registration, [verifyMsg?.rawToken]);
+  console.log('A2-04 PASS expired_rejected=true enumeration_safe=true input_guard=true safe_result=true');
+});
+
+test('A2-05 safe result shapes never expose raw tokens or hashes', async () => {
+  delivery.clear();
+  const { value: reg, logs: regLogs } = await captureConsole(() =>
+    accounts.registerCustomer({
+      fullName: 'A2 Five', email: 'a2-five@example.test', password: 'safe-secret',
+    }),
+  );
+  const verifyMsg = delivery.latest('VERIFY_EMAIL', reg.userId);
+  assert.deepEqual(Object.keys(reg).sort(), ['accountStatus', 'userId']);
+  assertNoRawTokenInResult(reg, [verifyMsg.rawToken]);
+
+  delivery.clear();
+  const { value: assisted, logs: assistedLogs } = await captureConsole(() =>
+    accounts.findOrCreateAssistedCustomer({
+      fullName: 'A2 Six', email: 'a2-six@example.test', phone: '666',
+    }),
+  );
+  const assistedVerify = delivery.latest('VERIFY_EMAIL', assisted.userId);
+  const assistedSetup = delivery.latest('SET_PASSWORD', assisted.userId);
+  assert.deepEqual(Object.keys(assisted).sort(), ['accountStatus', 'created', 'userId']);
+  assertNoRawTokenInResult(assisted, [assistedVerify.rawToken, assistedSetup.rawToken]);
+
+  const { value: existingReset, logs: existingResetLogs } = await captureConsole(() =>
+    accounts.requestPasswordReset('a2-five@example.test'),
+  );
+  const resetMsg = delivery.latest('RESET_PASSWORD', reg.userId);
+  const { value: unknownReset, logs: unknownResetLogs } = await captureConsole(() =>
+    accounts.requestPasswordReset('no-such-a2-user@example.test'),
+  );
+  assert.deepEqual(existingReset, { accepted: true });
+  assert.deepEqual(unknownReset, { accepted: true });
+  assert.deepEqual(Object.keys(existingReset), Object.keys(unknownReset));
+  assertNoRawTokenInResult(existingReset, [resetMsg.rawToken]);
+  assertNoRawTokenInResult(unknownReset, [resetMsg.rawToken]);
+
+  const allLogs = [...regLogs, ...assistedLogs, ...existingResetLogs, ...unknownResetLogs].join('\n');
+  for (const raw of [verifyMsg.rawToken, assistedVerify.rawToken, assistedSetup.rawToken, resetMsg.rawToken]) {
+    assert.equal(allLogs.includes(raw), false, 'raw token must not appear in logs');
+  }
+
+  const rows = await prisma.oneTimeToken.findMany({
+    where: { userId: { in: [reg.userId, assisted.userId] } },
+    select: { tokenHash: true, type: true },
+  });
+  assert.ok(rows.length >= 3);
+  for (const row of rows) {
+    assert.match(row.tokenHash, /^[0-9a-f]{64}$/);
+  }
+  console.log('A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true');
+});
+
+test('A2-06 delivery boundary receives intended internal token data', async () => {
+  delivery.clear();
+  const reg = await accounts.registerCustomer({
+    fullName: 'A2 Seven', email: 'a2-seven@example.test', password: 'delivery-secret',
+  });
+  const verify = delivery.latest('VERIFY_EMAIL', reg.userId);
+  assert.equal(verify.email, 'a2-seven@example.test');
+  assert.equal(verify.purpose, 'VERIFY_EMAIL');
+  assert.ok(verify.expiresAt instanceof Date);
+
+  delivery.clear();
+  const assisted = await accounts.findOrCreateAssistedCustomer({
+    fullName: 'A2 Eight', email: 'a2-eight@example.test',
+  });
+  const messages = delivery.messages.filter((m) => m.userId === assisted.userId);
+  assert.deepEqual(messages.map((m) => m.purpose).sort(), ['SET_PASSWORD', 'VERIFY_EMAIL']);
+  for (const message of messages) {
+    assert.equal(message.email, 'a2-eight@example.test');
+    assert.match(message.rawToken, /^[A-Za-z0-9_-]+$/);
+    assert.equal(await prisma.oneTimeToken.count({ where: { tokenHash: hashOf(message.rawToken) } }), 1);
+  }
+
+  delivery.clear();
+  await accounts.requestPasswordReset('a2-seven@example.test');
+  const reset = delivery.latest('RESET_PASSWORD', reg.userId);
+  assert.equal(reset.email, 'a2-seven@example.test');
+  assert.equal(reset.purpose, 'RESET_PASSWORD');
+  console.log('A2-06 PASS delivery_boundary=true intended_purpose=true');
+});
+
+// --- A2-B1 correction tests (delivery safety) ---
+
+test('A2-07 unconfigured delivery is fail-closed (no silent noop)', async () => {
+  assert.throws(
+    () => new AccountService(prisma),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.throws(
+    () => new AccountService(prisma, undefined, undefined),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.throws(
+    () => new AccountService(prisma, undefined, null),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.throws(
+    () => new AccountService(prisma, undefined, new UnconfiguredTokenDelivery()),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.throws(
+    () => assertTokenDeliveryConfigured(undefined),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.throws(
+    () => assertTokenDeliveryConfigured(new UnconfiguredTokenDelivery()),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  console.log('A2-07 PASS unconfigured_delivery_fail_closed=true no_silent_noop=true');
+});
+
+test('A2-08 register/assisted/reset fail closed before side effects when delivery unconfigured', async () => {
+  // Defense-in-depth: method-level guard prevents token-issuing operations even
+  // if construction guard were bypassed. No account/token side effects allowed.
+  const svc = new AccountService(prisma, undefined, delivery);
+  svc.delivery = new UnconfiguredTokenDelivery();
+
+  const usersBefore = await prisma.user.count();
+  const tokensBefore = await prisma.oneTimeToken.count();
+
+  await assert.rejects(
+    () => svc.registerCustomer({ fullName: 'Nope', email: 'nope-reg@example.test', password: 'secret-pass' }),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.equal(await prisma.user.count(), usersBefore, 'registration must not create user when delivery unconfigured');
+  assert.equal(await prisma.oneTimeToken.count(), tokensBefore, 'registration must not issue token when delivery unconfigured');
+
+  await assert.rejects(
+    () => svc.findOrCreateAssistedCustomer({ fullName: 'Nope', email: 'nope-assisted@example.test' }),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.equal(await prisma.user.count(), usersBefore, 'assisted creation must not create user when delivery unconfigured');
+  assert.equal(await prisma.oneTimeToken.count(), tokensBefore, 'assisted creation must not issue tokens when delivery unconfigured');
+
+  // For reset: existing user should not get a reset token issued.
+  const existing = await prisma.user.findFirst({ where: { email: 'a2-one@example.test' } });
+  assert.ok(existing, 'fixture user from A2-01 must exist');
+  const existingTokensBefore = await prisma.oneTimeToken.count({ where: { userId: existing.id, type: 'RESET_PASSWORD' } });
+  await assert.rejects(
+    () => svc.requestPasswordReset('a2-one@example.test'),
+    (e) => e instanceof Error && e.message === TOKEN_DELIVERY_NOT_CONFIGURED,
+  );
+  assert.equal(
+    await prisma.oneTimeToken.count({ where: { userId: existing.id, type: 'RESET_PASSWORD' } }),
+    existingTokensBefore,
+    'password reset must not issue token when delivery unconfigured',
+  );
+
+  // No silent "accepted" success result was returned (the calls threw).
+  console.log('A2-08 PASS register_blocked=true assisted_blocked=true reset_blocked=true no_partial_side_effects=true');
+});
+
+test('A2-09 explicit delivery adapters: Fake works; Noop is opt-in non-delivering', async () => {
+  // Explicit FakeTokenDelivery continues to work (also proven by A2-01..A2-06).
+  const fake = new FakeTokenDelivery();
+  const svcFake = new AccountService(prisma, undefined, fake);
+  const reg = await svcFake.registerCustomer({
+    fullName: 'A2 Nine', email: 'a2-nine@example.test', password: 'fake-secret',
+  });
+  const msg = fake.latest('VERIFY_EMAIL', reg.userId);
+  assert.ok(msg?.rawToken);
+  assert.equal(msg.email, 'a2-nine@example.test');
+  assertNoRawTokenInResult(reg, [msg.rawToken]);
+
+  // Explicit NoopTokenDelivery is opt-in and clearly documented as non-delivering.
+  // It must be passed explicitly; constructor accepts it (configured opt-in).
+  const noop = new NoopTokenDelivery();
+  assert.equal(noop.configured, true, 'NoopTokenDelivery is an explicit configured opt-in');
+  const svcNoop = new AccountService(prisma, undefined, noop);
+  const regNoop = await svcNoop.registerCustomer({
+    fullName: 'A2 Ten', email: 'a2-ten@example.test', password: 'noop-secret',
+  });
+  // Service still returns safe result shape (no raw token leak), but no delivery occurred.
+  assert.deepEqual(Object.keys(regNoop).sort(), ['accountStatus', 'userId']);
+  assertNoRawTokenInResult(regNoop, []);
+  // Token was issued in DB (explicit noop means "accept discard") - this proves opt-in is explicit
+  // and non-delivering; the adapter itself is the documented non-delivering choice.
+  const noopToken = await prisma.oneTimeToken.findFirst({
+    where: { userId: regNoop.userId, type: 'VERIFY_EMAIL' },
+  });
+  assert.ok(noopToken, 'token record exists; NoopTokenDelivery explicitly discards delivery only');
+  console.log('A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true');
 });

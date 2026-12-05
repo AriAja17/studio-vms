@@ -1,0 +1,65 @@
+﻿=== A2-B1 Noop Delivery Safety Correction (5 Desember 2026) ===
+Date: 2026-12-05
+Scope: prevent AccountService from silently discarding verification/setup/reset tokens when delivery is unconfigured.
+Coding Gate: CLOSED. No commit/push.
+
+=== Problem ===
+AccountService defaulted to NoopTokenDelivery when no delivery dependency was supplied.
+NoopTokenDelivery.deliver() silently discarded raw tokens while AccountService returned safe success-shaped results.
+This could create accounts / issue unusable tokens without actual delivery.
+
+=== Correction ===
+- apps/api/src/auth/token-delivery.ts:
+  - Removed implicit default-noop behavior from service wiring (service no longer defaults).
+  - Added TOKEN_DELIVERY_NOT_CONFIGURED stable error code.
+  - Added assertTokenDeliveryConfigured() fail-closed guard.
+  - Added UnconfiguredTokenDelivery (explicit fail-closed adapter, configured=false) that throws TOKEN_DELIVERY_NOT_CONFIGURED.
+  - Kept NoopTokenDelivery as explicit opt-in only (configured=true), clearly documented as non-delivering for isolated dev/test.
+  - TokenDeliveryPort supports optional configured marker for fail-closed preflight.
+- apps/api/src/auth/account.service.ts:
+  - Constructor requires explicit TokenDeliveryPort and fails closed via assertTokenDeliveryConfigured().
+  - registerCustomer/findOrCreateAssistedCustomer/requestPasswordReset also guard before token-issuing operations (defense in depth).
+  - No raw token/token hash returned in results; safe result shapes preserved.
+  - No email provider, no R-08 change, no HTTP/controller/session/login/invitation/lifecycle changes.
+- apps/api/test/a2-account.test.mjs:
+  - Preserved existing 6 A2 tests (FakeTokenDelivery explicit) and added 3 correction tests (A2-07..A2-09).
+
+=== Commands (exact) ===
+$ npm run typecheck  => EXIT=0
+$ npm run build      => EXIT=0
+$ node --test apps/api/test/a2-account.test.mjs     => EXIT=0 (9 tests, 9 pass, 0 fail)
+$ node --test apps/api/test/a1-foundation.test.mjs  => EXIT=0 (2 tests, 2 pass, 0 fail)
+$ node --test apps/api/test/a3-rbac.test.mjs        => EXIT=0 (9 tests, 9 pass, 0 fail)
+$ node --test apps/api/test/a3a-audit.test.mjs      => EXIT=0 (20 tests, 20 pass, 0 fail)
+$ node --test apps/api/test/spike.test.mjs          => EXIT=0 (13 tests, 13 pass, 0 fail)
+
+=== A2 result (tail) ===
+A2-01 PASS hash_only=true expiry_24h=true single_use=true no_status_invention=true safe_result=true
+A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true
+A2-03 PASS concurrent_winners=1 used_once=true safe_result=true
+A2-04 PASS expired_rejected=true enumeration_safe=true input_guard=true safe_result=true
+A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true
+A2-06 PASS delivery_boundary=true intended_purpose=true
+A2-07 PASS unconfigured_delivery_fail_closed=true no_silent_noop=true
+A2-08 PASS register_blocked=true assisted_blocked=true reset_blocked=true no_partial_side_effects=true
+A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true
+tests 9, pass 9, fail 0
+
+=== Regression tails ===
+A1: tests 2, pass 2, fail 0 (A1-01 PASS, A1-02 PASS)
+A3: tests 9, pass 9, fail 0
+A3a: tests 20, pass 20, fail 0
+DB-09/DB-10 spike: tests 13, pass 13, fail 0 (DB-10-04 PASS)
+
+=== Proof summary ===
+- new AccountService(prisma) / missing delivery => throws TOKEN_DELIVERY_NOT_CONFIGURED (constructor fail-closed).
+- Explicit UnconfiguredTokenDelivery => throws TOKEN_DELIVERY_NOT_CONFIGURED (constructor + guard).
+- registerCustomer/findOrCreateAssistedCustomer/requestPasswordReset with unconfigured delivery => throw before side effects; no user created, no token issued, no successful delivery result.
+- Explicit FakeTokenDelivery continues to work; existing A2-01..A2-06 remain valid.
+- Explicit NoopTokenDelivery is opt-in only (configured=true), non-delivering by design; not a default.
+
+=== Limitations / non-claims ===
+- No email provider/SMTP/production delivery adapter (R-08 unresolved). NoopTokenDelivery is explicit opt-in only, not default.
+- No HTTP endpoint/controller/session/login/logout/invitation/lifecycle implementation.
+- No schema/migration/dependency changes. No A3/A3a changes. Coding Gate remains CLOSED.
+- Not committed/pushed.

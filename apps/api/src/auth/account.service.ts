@@ -1,8 +1,13 @@
-// A2a account services. Library/service layer only: no controllers or
+// A2 account services. Library/service layer only: no controllers or
 // public HTTP routes in this increment. No email adapter, session, OTP,
 // invitation, or account lifecycle status changes.
 import { PrismaClient } from '@prisma/client';
 import { PasswordService } from './password.service';
+import {
+  TOKEN_DELIVERY_NOT_CONFIGURED,
+  TokenDeliveryPort,
+  assertTokenDeliveryConfigured,
+} from './token-delivery';
 import { TokenPurpose, TokenService } from './token.service';
 
 export interface CustomerRegistrationInput {
@@ -16,6 +21,21 @@ export interface AssistedCustomerInput {
   fullName: string;
   email: string;
   phone?: string;
+}
+
+export interface RegisterCustomerResult {
+  userId: string;
+  accountStatus: string;
+}
+
+export interface AssistedCustomerResult {
+  userId: string;
+  created: boolean;
+  accountStatus: string;
+}
+
+export interface PasswordResetRequestResult {
+  accepted: true;
 }
 
 function requireText(value: unknown, field: string): string {
@@ -41,15 +61,25 @@ function validatePasswordInput(value: unknown): string {
 export class AccountService {
   private readonly passwords: PasswordService;
   private readonly tokens: TokenService;
+  private readonly delivery: TokenDeliveryPort;
 
-  constructor(private readonly prisma: PrismaClient, passwords?: PasswordService) {
+  constructor(
+    private readonly prisma: PrismaClient,
+    passwords: PasswordService | undefined,
+    delivery: TokenDeliveryPort,
+  ) {
+    // Fail closed before any token-issuing operation: missing delivery must not
+    // silently discard verification/setup/reset tokens or create unusable state.
+    assertTokenDeliveryConfigured(delivery);
     this.passwords = passwords ?? new PasswordService();
     this.tokens = new TokenService(prisma);
+    this.delivery = delivery;
   }
 
   async registerCustomer(
     input: CustomerRegistrationInput,
-  ): Promise<{ userId: string; verificationToken: string }> {
+  ): Promise<RegisterCustomerResult> {
+    assertTokenDeliveryConfigured(this.delivery);
     const email = normalizeEmail(input.email);
     const fullName = requireText(input.fullName, 'FULL_NAME');
     const passwordHash = await this.passwords.hash(validatePasswordInput(input.password));
@@ -63,17 +93,22 @@ export class AccountService {
       },
     });
     const verification = await this.tokens.issue('VERIFY_EMAIL', user.id);
-    // Raw token is internal-only: the future delivery adapter/test consumes it.
-    return { userId: user.id, verificationToken: verification.rawToken };
+    // Raw token crosses only the explicit internal delivery boundary.
+    await this.delivery.deliver({
+      purpose: 'VERIFY_EMAIL',
+      userId: user.id,
+      email,
+      rawToken: verification.rawToken,
+      expiresAt: verification.expiresAt,
+    });
+    return { userId: user.id, accountStatus: user.accountStatus };
   }
 
   // Service only. No HTTP route: Staff/Manager endpoint waits for A3 guards.
-  async findOrCreateAssistedCustomer(input: AssistedCustomerInput): Promise<{
-    userId: string;
-    created: boolean;
-    accountStatus: string;
-    tokens: { verification: string; passwordSetup: string } | null;
-  }> {
+  async findOrCreateAssistedCustomer(
+    input: AssistedCustomerInput,
+  ): Promise<AssistedCustomerResult> {
+    assertTokenDeliveryConfigured(this.delivery);
     const email = normalizeEmail(input.email);
     const fullName = requireText(input.fullName, 'FULL_NAME');
     const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -82,7 +117,6 @@ export class AccountService {
         userId: existing.id,
         created: false,
         accountStatus: existing.accountStatus,
-        tokens: null,
       };
     }
     let user;
@@ -103,21 +137,30 @@ export class AccountService {
           userId: raced.id,
           created: false,
           accountStatus: raced.accountStatus,
-          tokens: null,
         };
       }
       throw error;
     }
     const verification = await this.tokens.issue('VERIFY_EMAIL', user.id);
+    await this.delivery.deliver({
+      purpose: 'VERIFY_EMAIL',
+      userId: user.id,
+      email,
+      rawToken: verification.rawToken,
+      expiresAt: verification.expiresAt,
+    });
     const setup = await this.tokens.issue('SET_PASSWORD', user.id);
+    await this.delivery.deliver({
+      purpose: 'SET_PASSWORD',
+      userId: user.id,
+      email,
+      rawToken: setup.rawToken,
+      expiresAt: setup.expiresAt,
+    });
     return {
       userId: user.id,
       created: true,
       accountStatus: user.accountStatus,
-      tokens: {
-        verification: verification.rawToken,
-        passwordSetup: setup.rawToken,
-      },
     };
   }
 
@@ -146,13 +189,21 @@ export class AccountService {
     return this.setPasswordWithPurpose(rawToken, password, 'RESET_PASSWORD');
   }
 
-  // Enumeration-safe: the same accepted result whether or not the account exists.
-  async requestPasswordReset(email: string): Promise<{ accepted: true; resetToken?: string }> {
+  // Enumeration-safe: identical safe shape whether or not the account exists.
+  async requestPasswordReset(email: string): Promise<PasswordResetRequestResult> {
+    assertTokenDeliveryConfigured(this.delivery);
     const normalized = normalizeEmail(email);
     const user = await this.prisma.user.findUnique({ where: { email: normalized } });
     if (!user) return { accepted: true };
     const reset = await this.tokens.issue('RESET_PASSWORD', user.id);
-    return { accepted: true, resetToken: reset.rawToken };
+    await this.delivery.deliver({
+      purpose: 'RESET_PASSWORD',
+      userId: user.id,
+      email: normalized,
+      rawToken: reset.rawToken,
+      expiresAt: reset.expiresAt,
+    });
+    return { accepted: true };
   }
 
   async verifyPassword(userId: string, password: string): Promise<boolean> {

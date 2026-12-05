@@ -1,0 +1,92 @@
+﻿=== A2-B1 Secure Account Service Boundary (5 Desember 2026) ===
+Date: 05/12/2026 16:25:39
+Scope: harden A2a account-service boundary (no raw token in safe results; internal delivery port).
+No source behavior change to token expiry/hash/single-use/enumeration-safe semantics. No HTTP/session/invitation/email provider.
+
+=== Commands (exact) ===
+$ npm run prisma:validate  => EXIT=0
+$ npm run typecheck        => EXIT=0
+$ npm run build            => EXIT=0
+$ node --test apps/api/test/a2-account.test.mjs     => EXIT=0 (6 tests, 6 pass, 0 fail)
+$ node --test apps/api/test/a1-foundation.test.mjs  => EXIT=0 (2 tests, 2 pass, 0 fail)
+$ node --test apps/api/test/a3-rbac.test.mjs        => EXIT=0 (9 tests, 9 pass, 0 fail)
+$ node --test apps/api/test/a3a-audit.test.mjs      => EXIT=0 (20 tests, 20 pass, 0 fail)
+$ node --test apps/api/test/spike.test.mjs          => EXIT=0 (13 tests, 13 pass, 0 fail)
+
+=== A2 account tests (tail) ===
+A2_MIGRATE_DEPLOY: deploy ok
+A2-01 PASS hash_only=true expiry_24h=true single_use=true no_status_invention=true safe_result=true
+Γ£ö A2-01 registration stores only hashes and verification is single-use (6847.6347ms)
+A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true
+Γ£ö A2-02 assisted find-or-create is service-only and password setup is single-use (160.3823ms)
+A2-03 PASS concurrent_winners=1 used_once=true safe_result=true
+Γ£ö A2-03 concurrent password reset consumption yields exactly one winner (258.1256ms)
+A2-04 PASS expired_rejected=true enumeration_safe=true input_guard=true safe_result=true
+Γ£ö A2-04 expired tokens and unknown emails stay safe and enumeration-free (56.7543ms)
+A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true
+Γ£ö A2-05 safe result shapes never expose raw tokens or hashes (60.681ms)
+A2-06 PASS delivery_boundary=true intended_purpose=true
+Γ£ö A2-06 delivery boundary receives intended internal token data (57.1637ms)
+2026-12-05 16:24:26.125 +07 [18416] LOG:  checkpoint starting: fast force wait
+
+2026-12-05 16:24:26.135 +07 [18416] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.003 s, total=0.011 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5957 kB, estimate=5957 kB; lsn=0/1ABCCB10, redo lsn=0/1ABCCAB8
+
+Γä╣ tests 6
+Γä╣ suites 0
+Γä╣ pass 6
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 8438.0373
+
+=== A1 regression (tail) ===
+
+Γ£ö A1-02 additive deploy upgrades the current migrations without checksum change (4479.3396ms)
+Γä╣ tests 2
+Γä╣ suites 0
+Γä╣ pass 2
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 8334.2764
+
+=== A3 regression (tail) ===
+Γä╣ tests 9
+Γä╣ suites 0
+Γä╣ pass 9
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 4529.9606
+
+=== A3a regression (tail) ===
+Γä╣ tests 20
+Γä╣ suites 0
+Γä╣ pass 20
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 16480.351
+
+=== DB-09/DB-10 spike regression (tail) ===
+DB-10-04 PASS store_credit_only=accepted mismatched_source=rejected code=23514
+Γ£ö DB-10-04 valid store-credit and mismatched source scenarios (117.7603ms)
+Γä╣ tests 13
+Γä╣ suites 0
+Γä╣ pass 13
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 8801.7358
+
+=== Limitations ===
+- No HTTP endpoint/controller added (service boundary only).
+- No email provider/SMTP/production delivery adapter (R-08 unresolved); NoopTokenDelivery is default.
+- Raw tokens are available only via explicit internal TokenDeliveryPort (test uses FakeTokenDelivery).
+- No login/logout/session, no auth_sessions migration, no invitation lifecycle, no account status/lifecycle changes.
+- No new dependencies. No A3/A3a changes. Coding Gate remains CLOSED.
