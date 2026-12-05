@@ -1,8 +1,15 @@
 // DB-09 / DB-10 technical spike schema only.
-// SQL-only objects enforced by the reviewed migration (not expressible in Prisma):
+// SQL-only objects enforced by the reviewed migrations (not expressible in Prisma):
 //   - btree_gist extension
-//   - generated column resource_reservations.active_blocked_range
+//   - derived generated column resource_reservations.active_blocked_range over
+//     starts_at + buffered_until; buffered_until is overwritten by a BEFORE
+//     INSERT/UPDATE trigger to ends_at + 2h for STUDIO (PostgreSQL rejects
+//     interval arithmetic in a generated column). No write path supplies or
+//     keeps a wrong buffer; inactive statuses produce NULL.
 //   - EXCLUDE constraint resource_reservations_studio_excl
+//   - CHECK resource_reservations_resource_identity: STUDIO has quantity NULL;
+//     EQUIPMENT has a positive integer quantity. One row = one booking for one
+//     equipment type; capacity is SUM(quantity) over overlapping active rows.
 //   - CHECK constraint payment_allocations_source_xor
 // No production booking or payment feature model is included.
 
@@ -48,6 +55,7 @@ enum AllocationSourceType {
 
 /// One authoritative reservation source for both temporary holds and
 /// confirmed occupancy (DB-09). Studio overlap is enforced by SQL EXCLUDE.
+/// quantity applies to EQUIPMENT only and is NULL for STUDIO.
 model ResourceReservation {
   id             String                  @id @default(uuid()) @db.Uuid
   resourceType   ReservationResourceType @map("resource_type")
@@ -60,8 +68,7 @@ model ResourceReservation {
   status         ReservationStatus
   startsAt       DateTime                @map("starts_at") @db.Timestamptz(6)
   endsAt         DateTime                @map("ends_at") @db.Timestamptz(6)
-  blockedStart   DateTime                @map("blocked_start") @db.Timestamptz(6)
-  blockedEnd     DateTime                @map("blocked_end") @db.Timestamptz(6)
+  quantity       Int?                    @map("quantity")
   createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([equipmentId], map: "resource_reservations_equipment_active_idx")
@@ -92,4 +99,170 @@ model PaymentAllocation {
   allocatedAt               DateTime             @default(now()) @map("allocated_at") @db.Timestamptz(6)
 
   @@map("payment_allocations")
+}
+
+// --- A1 core foundation -----------------------------------------------------
+// Additive only. DDD v0.2 Candidate field subsets; no business defaults,
+// permission grants, timezone policy, or production feature behavior.
+// Timestamps are timestamptz UTC instants for this increment (OI-09 open).
+
+enum FaseABookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+
+  @@map("fase_a_booking_status")
+}
+
+enum PriceSnapshotLineType {
+  STUDIO
+  EQUIPMENT
+  TAX
+  SERVICE_FEE
+  OTHER
+
+  @@map("price_snapshot_line_type")
+}
+
+model User {
+  id             String    @id @default(uuid()) @db.Uuid
+  fullName       String    @map("full_name")
+  email          String    @unique
+  phone          String?
+  passwordHash   String?   @map("password_hash")
+  accountStatus  String    @map("account_status")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  locale         String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("users")
+}
+
+model Role {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            String   @unique
+  name            String
+  isBuiltin       Boolean  @default(false) @map("is_builtin")
+  isArchived      Boolean  @default(false) @map("is_archived")
+  activeVersionId String?  @map("active_version_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique
+  description String?
+  isCritical  Boolean @default(false) @map("is_critical")
+  resource    String?
+  action      String?
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     String    @map("user_id") @db.Uuid
+  roleId     String    @map("role_id") @db.Uuid
+  assignedAt DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  grantedAt    DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Studio {
+  id                      String   @id @default(uuid()) @db.Uuid
+  name                    String
+  description             String?
+  hourlyRate              BigInt?  @map("hourly_rate")
+  status                  String
+  startGranularityMinutes Int      @map("start_granularity_minutes")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("studios")
+}
+
+model Equipment {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String
+  totalQuantity     Int      @map("total_quantity")
+  rentalPriceMethod String?  @map("rental_price_method")
+  rate              BigInt?
+  status            String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("equipment")
+}
+
+model Order {
+  id                     String              @id @default(uuid()) @db.Uuid
+  customerId             String              @map("customer_id") @db.Uuid
+  createdBy              String?             @map("created_by") @db.Uuid
+  channel                String
+  status                 FaseABookingStatus
+  submittedAt            DateTime?           @map("submitted_at") @db.Timestamptz(6)
+  dpDeadlineAt           DateTime?           @map("dp_deadline_at") @db.Timestamptz(6)
+  graceExpiresAt         DateTime?           @map("grace_expires_at") @db.Timestamptz(6)
+  settlementDeadlineAt   DateTime?           @map("settlement_deadline_at") @db.Timestamptz(6)
+  currency               String
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("orders")
+}
+
+model ChildBooking {
+  id                    String              @id @default(uuid()) @db.Uuid
+  orderId               String              @map("order_id") @db.Uuid
+  studioId              String              @map("studio_id") @db.Uuid
+  startsAt              DateTime            @map("starts_at") @db.Timestamptz(6)
+  endsAt                DateTime            @map("ends_at") @db.Timestamptz(6)
+  durationHours         Decimal?            @map("duration_hours") @db.Decimal(6, 2)
+  status                FaseABookingStatus
+  rescheduleCount       Int                 @default(0) @map("reschedule_count")
+  confirmedAt           DateTime?           @map("confirmed_at") @db.Timestamptz(6)
+  activePriceSnapshotId String?             @map("active_price_snapshot_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("child_bookings")
+}
+
+model PriceSnapshot {
+  id                 String  @id @default(uuid()) @db.Uuid
+  childBookingId     String  @map("child_booking_id") @db.Uuid
+  snapshotNo         Int     @map("snapshot_no")
+  studioSubtotal     BigInt  @default(0) @map("studio_subtotal")
+  equipmentSubtotal  BigInt  @default(0) @map("equipment_subtotal")
+  taxAmount          BigInt  @default(0) @map("tax_amount")
+  serviceFeeAmount   BigInt  @default(0) @map("service_fee_amount")
+  gatewayFeeAmount   BigInt  @default(0) @map("gateway_fee_amount")
+  totalAmount        BigInt  @default(0) @map("total_amount")
+  currency           String
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("price_snapshots")
+}
+
+model PriceSnapshotLine {
+  id          String                @id @default(uuid()) @db.Uuid
+  snapshotId  String                @map("snapshot_id") @db.Uuid
+  lineType    PriceSnapshotLineType @map("line_type")
+  sourceId    String?               @map("source_id") @db.Uuid
+  description String?
+  quantity    Int                   @default(1)
+  unitPrice   BigInt                @default(0) @map("unit_price")
+  lineAmount  BigInt                @default(0) @map("line_amount")
+
+  @@map("price_snapshot_lines")
 }

@@ -54,6 +54,7 @@ Status paket tetap **Candidate for Technical Review**. Fase aktif dan status cod
 ## Artefak tecnical spike di repository
 
 - `apps/api/` — scaffold NestJS + Prisma.
-- `apps/api/prisma/migrations/20261204000000_db09_db10_spike/migration.sql` — migrasi SQL yang direview.
-- `apps/api/test/spike.test.mjs` — 8 automated test.
+- `apps/api/prisma/migrations/20261204000000_db09_db10_spike/migration.sql` — migrasi SQL lama, dipertahankan identik dengan HEAD.
+- `apps/api/prisma/migrations/20261205000000_oi26_db09_upgrade/migration.sql` — migrasi lanjutan F1/F4 (urutan drop constraint eksplisit, buffer turunan, resource identity, quantity).
+- `apps/api/test/spike.test.mjs` — 13 automated test (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `evidence/` — log perintah aktual.

@@ -142,3 +142,34 @@ Catatan: baris lama berpemberi "AI Technical Review (delegasi user)" dan "Ari
 (Project Owner)" diperlakukan sebagai **DECIDED**. Status ASSUMPTION berarti
 asumsi agent yang belum dikonfirmasi Owner.
 
+Catatan D-01 (5 Des 2026): keputusan satu tabel/view reservasi otoritatif di
+bagian B baris DB-09/OI-26 sudah **DECIDED** dengan pemberi "AI Technical Review
+(delegasi user)" dan tidak memerlukan persetujuan ulang Owner. Tindakan yang
+diambil hanya sinkronisasi DDD dengan keputusan tersebut; bukan keputusan baru.
+
+| ID | Keputusan | Status | Pemberi keputusan | Tanggal | Rencana asal |
+|---|---|---|---|---|---|
+| WF-07 | Enforcement buffer 2 jam STUDIO memakai generated derived range `[starts_at, ends_at + 2 jam)` di migration spike; tidak ada jalur penulisan yang mengisi rentang buffer. Perubahan constraint ini terlindungi dan hanya dijalankan setelah ACC. | DECIDED | Owner (Ari) | 5 Des 2026 | Rencana v2 ACC (D-02) |
+| WF-08 | Lingkup penutupan OI-26 kali ini dibatasi pada DB-09. Idempotensi dan partial unique PENDING_PAYMENT tetap **PROPOSED** sebagai sub-item OI-26 dengan Brief/ACC terpisah. | DECIDED | Owner (Ari) | 5 Des 2026 | Rencana v2 ACC (D-03) |
+| WF-09 | Migration lama `20261204000000_db09_db10_spike` dipertahankan identik dengan HEAD; seluruh perubahan F1/F4 ditempatkan di migration lanjutan `20261205000000_oi26_db09_upgrade`. Dependent EXCLUDE/CHECK di-drop eksplisit sebelum kolom di-drop; data lama yang tidak memenuhi constraint menghentikan migration. Upgrade diuji dengan `prisma migrate deploy` asli; catatan `_prisma_migrations` tidak ditulis manual. | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v3 ACC (F1) |
+| WF-10 | Satu reservation row = satu booking untuk satu jenis equipment; `quantity Int?` nullable — STUDIO NULL, EQUIPMENT integer positif. Kapasitas = `SUM(quantity)` reservation aktif yang overlap, dengan lock semua pool row berurutan menurut `equipment_id` dan check + insert atomik. | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v3 ACC (F4) |
+| WF-11 | Otorisasi terbatas untuk A0 close-out + inkremen pertama A1 (DB foundation) di working tree lokal: migration/schema aditif untuk delapan entitas inti + tabel pendukung, satu test fondasi, dan bukti lokal. Tidak membuka Coding Gate Fase A; DDD v0.2 Candidate dipakai sebagai basis field minimum; `timestamptz` UTC instants bersifat sementara (OI-09 tetap terbuka). | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v1 ACC (Fast-Track A0/A1) |
+
+Catatan pelaksanaan WF-11 (5 Des 2026): otorisasi ini tidak mengubah status
+OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
+
+Catatan pelaksanaan WF-09/WF-10 (5 Des 2026): migration lama diverifikasi
+`git diff --exit-code HEAD -- <path>` bersih; bukti 13/13 test PASS, skenario
+fresh dan upgrade memakai `prisma migrate deploy` asli, checksum lama stabil,
+tercatat di `evidence/09-oi26-db09-f1-f4.log`. Tidak ada commit/push/PR.
+
+Catatan pelaksanaan WF-07 (5 Des 2026): pertama kali migration gagal dengan
+`42P17 generation expression is not immutable` karena PostgreSQL menolak
+`ends_at + interval '2 hours'` langsung di generated column. Mekanisme tetap
+sesuai keputusan — rangka tetap **generated derived range** — tetapi nilai 2 jam
+dimaterialisasi oleh trigger `BEFORE INSERT OR UPDATE` ke `buffered_until`, lalu
+generated column memakai `[starts_at, buffered_until)`. Trigger menimpa semua
+jalur tulis. Bukti kegagalan dan keberhasilan ada di
+`evidence/08-oi26-db09-gap-closure.log`. Tidak ada ACC baru yang diminta karena
+perubahan ini masih dalam TUJUAN D-02 yang sudah disetujui.
+

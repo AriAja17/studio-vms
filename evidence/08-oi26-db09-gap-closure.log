@@ -1,0 +1,84 @@
+=== OI-26 / DB-09 gap closure — evidence ===
+Tanggal: 5 Desember 2026
+Branch: spike/db09-db10-integrity
+HEAD sebelum pekerjaan: 1c5585b
+Status: perubahan lokal, TIDAK di-commit, TIDAK di-push, TIDAK ada PR/GitHub write.
+Lingkup: documentation + spike schema/migration + spike tests. Tidak ada production code, dependency, atau CI yang diubah.
+
+--- Validasi schema/toolchain ---
+$ npm run prisma:validate
+The schema at prisma\schema.prisma is valid 🚀
+
+$ npm run prisma:generate
+✔ Generated Prisma Client (v6.19.3) to .\node_modules\@prisma\client in 98ms
+
+$ npm run typecheck
+(tsc --noEmit -p tsconfig.json — selesai tanpa error)
+
+$ npm run build
+(tsc -p tsconfig.json — selesai tanpa error)
+
+--- Percobaan test #1 (GAGAL, dicatat apa adanya) ---
+$ npm run test:spike   [setelah db:reset + db:stop]
+Prisma migrate deploy -> Error P3018, SqlState 42P17:
+  ERROR: generation expression is not immutable
+  Expression: tstzrange(starts_at, ends_at + interval '2 hours', '[)')
+Hasil: tests 10 / pass 0 / fail 10.
+Analisis: PostgreSQL menolak aritmetika interval pada generated column (volatilitas bukan IMMUTABLE).
+
+--- Perbaikan yang diterapkan setelah kegagalan ---
+Migration tetap memakai generated column active_blocked_range, tetapi nilai 2 jam
+dimaterialisasi oleh trigger BEFORE INSERT OR UPDATE ke kolom buffered_until:
+  NEW.buffered_until := CASE WHEN NEW.resource_type = 'STUDIO'
+      THEN NEW.ends_at + interval '2 hours' ELSE NEW.ends_at END;
+Generated column:
+  STUDIO   -> tstzrange(starts_at, buffered_until, '[)')
+  EQUIPMENT-> tstzrange(starts_at, ends_at, '[)')
+  inactive -> NULL
+Trigger menimpa setiap INSERT/UPDATE, sehingga tidak ada jalur penulisan yang
+dapat mengisi atau mempertahankan buffer yang salah. Ini tetap merupakan
+enforcement database dan masih sesuai ACC D-02 (hanya mekanismenya yang
+disesuaikan dengan batasan PostgreSQL).
+
+--- Test ulang setelah DB isolat di-reset ---
+$ npm run db:stop
+{ "action": "stopped", "port": 55432 }
+$ Remove-Item -Recurse -Force .tmp\pgdata
+$ npm run test:spike
+
+MIGRATE_DEPLOY: "All migrations have been successfully applied."
+
+DB-09-01 PASS exclusion_code=23P01 buffer=2h derived_range=true adjacent_boundary=accepted
+DB-09-02 PASS hold_vs_confirmed=exactly_one_winner cross_customer=true
+DB-09-03 PASS rounds=5 winners_per_round=1 rejection_code=23P01
+DB-09-04 PASS rounds=5 quantity=2 winners_per_round=2 oversell=0
+DB-09-05 PASS inactive_status_no_conflict statuses=CANCELLED,EXPIRED
+DB-09-06 PASS ordered_row_lock multi_equipment=2 deadlock=0 oversell=0
+DB-10-01 PASS gateway_only=accepted
+DB-10-02 PASS no_source=rejected code=23514
+DB-10-03 PASS both_sources=rejected code=23514
+DB-10-04 PASS store_credit_only=accepted mismatched_source=rejected code=23514
+
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10921.7421
+
+--- Status yang sengaja TIDAK diubah ---
+OI-26: OPEN (idempotensi dan partial unique PENDING_PAYMENT tetap PROPOSED, Brief/ACC terpisah — D-03)
+R-04: BLOCKED (tidak dinaikkan otomatis)
+Coding gate: CLOSED
+Tidak ada push/PR/merge/GitHub write. Tidak ada commit.
+
+--- Perubahan file (ringkas) ---
+apps/api/prisma/schema.prisma — hapus blocked_start/blocked_end, komentar trigger
+apps/api/prisma/migrations/20261204000000_db09_db10_spike/migration.sql — buffered_until + trigger + generated range + EXCLUDE
+apps/api/test/spike.test.mjs — 10 test (tambah DB-09-05 dan DB-09-06)
+docs/design/VMS_Database_Design_Document_v0_2.md — sinkron model satu tabel & mekanisme buffer
+docs/decisions/VMS_Stage2_Clarification_Register_v0_1.md — bagian G: WF-07/WF-08 + catatan D-01/D-02
+docs/core/STATE.md — rencana aktif, bukti 10/10, blocker OI-26/R-04
+README.md, docs/README.md, docs/spike/SPIKE_README.md, apps/api/AGENTS.md — sinkron jumlah test 10

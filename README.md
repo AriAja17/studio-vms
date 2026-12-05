@@ -61,7 +61,7 @@ npm run prisma:validate
 npm run prisma:generate
 npm run typecheck
 npm run build
-npm run test:spike        # start + migrate + 8 test + stop PostgreSQL terisolasi
+npm run test:spike        # start + migrate + 13 test + stop PostgreSQL terisolasi
 ```
 
 Branch: `spike/db09-db10-integrity` — remote saat ini:
