@@ -67,6 +67,13 @@ function emitOperationalSignal(code: string): void {
   console.error(JSON.stringify({ signal: 'account.operational', code }));
 }
 
+// Fixed dummy scrypt hash (of a fixed throwaway password) used to equalize scrypt
+// verify timing for missing/ineligible accounts, removing the login timing oracle
+// noted in the round-1 review (F3). Unknown/ineligible paths now run the same scrypt
+// verification as a valid password check before returning the generic null.
+const DUMMY_PASSWORD_HASH =
+  'scrypt$8091186f65d3d625b3008bd00e87c845$4c0711b35b8ee75f1f3bc46468b5a85212dc7122e1eceff9416669db2ac34fbfe9acb2609a5b8e69e38c948421678c8106eae3802c9f11869c4cc9b94144e999';
+
 export class AccountService {
   private readonly passwords: PasswordService;
   private readonly tokens: TokenService;
@@ -241,6 +248,51 @@ export class AccountService {
       throw err;
     }
     return { accepted: true };
+  }
+
+  // A4 (MVP H1): credential authentication. Returns null for EVERY failure
+  // (unknown email, inactive/unverified account, unset password, wrong
+  // password) so callers cannot enumerate accounts. Missing/ineligible paths run
+  // a scrypt verify against a fixed dummy hash (timing equalisation) before the
+  // generic null.
+  async authenticate(
+    email: string,
+    password: string,
+  ): Promise<{
+    id: string;
+    fullName: string;
+    email: string;
+    accountStatus: string;
+  } | null> {
+    let normalized: string;
+    let value: string;
+    try {
+      normalized = normalizeEmail(email);
+      value = validatePasswordInput(password);
+    } catch {
+      return null;
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { email: normalized } });
+    const missingOrInactive =
+      !user ||
+      user.accountStatus !== 'ACTIVE' ||
+      user.emailVerifiedAt === null ||
+      !user.passwordHash;
+    if (missingOrInactive) {
+      // Timing equalisation: missing/ineligible accounts run the same scrypt verify
+      // against a fixed dummy hash before returning the generic null (no enumeration).
+      await this.passwords.verify(value, DUMMY_PASSWORD_HASH);
+      return null;
+    }
+    if (!(await this.passwords.verify(value, user.passwordHash))) return null;
+
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      accountStatus: user.accountStatus,
+    };
   }
 
   async verifyPassword(userId: string, password: string): Promise<boolean> {

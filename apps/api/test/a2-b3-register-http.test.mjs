@@ -9,6 +9,14 @@ const { NestFactory } = require('@nestjs/core');
 const { Module } = require('@nestjs/common');
 const { AuthController } = require('../dist/auth/auth.controller.js');
 const { AccountService } = require('../dist/auth/account.service.js');
+const { SessionService } = require('../dist/auth/session.service.js');
+const { OriginGuard } = require('../dist/auth/origin.guard.js');
+const { RbacService } = require('../dist/rbac/rbac.service.js');
+const { RbacController } = require('../dist/rbac/rbac.controller.js');
+const { PRISMA_CLIENT } = require('../dist/common/prisma-client.token.js');
+const { SessionAuthGuard } = require('../dist/auth/session-auth.guard.js');
+const { PermissionsGuard } = require('../dist/rbac/permissions.guard.js');
+const { HttpErrorFilter } = require('../dist/common/http-error.filter.js');
 const { validateRegisterCustomerDto } = require('../dist/auth/register-customer.dto.js');
 
 const GENERIC_REGISTER_RESPONSE = {
@@ -58,13 +66,25 @@ let fake;
 before(async () => {
   fake = new FakeAccountService();
 
-  class TestAuthModule {}
-  Module({
-    controllers: [AuthController],
-    providers: [{ provide: AccountService, useValue: fake }],
-  })(TestAuthModule);
+  class FakeRbacLike { async hasPermission() { return true; } async getEffectivePermissions() { return new Set(); } async listRoles() { return []; } }
+  class FakePrismaLike { authSession = { create: async () => ({}), findFirst: async () => null, deleteMany: async () => ({ count: 0 }) }; user = { findUnique: async () => null }; }
 
-  app = await NestFactory.create(TestAuthModule, { logger: false });
+  class TestAppModule {}
+  Module({
+    controllers: [AuthController, RbacController],
+    providers: [
+      { provide: AccountService, useValue: fake },
+      { provide: RbacService, useValue: new FakeRbacLike() },
+      { provide: PRISMA_CLIENT, useValue: new FakePrismaLike() },
+      { provide: SessionService, useFactory: (prisma) => new SessionService(prisma), inject: [PRISMA_CLIENT] },
+      OriginGuard,
+      SessionAuthGuard,
+      PermissionsGuard,
+    ],
+  })(TestAppModule);
+
+  app = await NestFactory.create(TestAppModule, { logger: false });
+  app.useGlobalFilters(new HttpErrorFilter());
   await app.listen(0, '127.0.0.1');
   baseUrl = await app.getUrl();
 });

@@ -1,0 +1,302 @@
+=== A4 Auth Session + RBAC Guard (MVP H1) — Auth Inti MVP (session + RBAC guard) ===
+Date: 2026-12-06
+Scope: WF-18/WF-19 — MVP H1: server-side session (auth_sessions + SHA-256 token hash + cookie
+`vms_session`) + login/logout/me + RBAC guard + CSRF origin guard + temporary error envelope.
+Branch: agent/mvp. Coding Gate: OPEN untuk lingkup MVP (WF-18) — gate penuh Fase A tetap CLOSED.
+No commit/push (orchestrator commits).
+
+=== Pre-checks ===
+- Node: v26.5.0 (repo .nvmrc/package.json engines node 26.5.0, npm 12.0.1) — compatible.
+- No new npm dependency added (node:crypto sha256 + base64url; manual cookie parsing).
+- `npm run build` precedes the HTTP tests (dist required by node --test).
+
+=== Files added/changed (this work package) ===
+- apps/api/prisma/migrations/20261206000000_a4_auth_sessions/migration.sql (new) — additive only,
+  auth_sessions table (uuid PK, user_id, session_hash UNIQUE, created_at/expires_at timestamptz(6)),
+  indexes auth_sessions_user_id_idx / auth_sessions_expires_at_idx, no FK (A1 style relation-free).
+- apps/api/prisma/schema.prisma — AuthSession model (`@@map("auth_sessions")`, @db.Uuid,
+  @db.Timestamptz(6), sessionHash @unique @map("session_hash")) + indexes.
+- apps/api/src/auth/session.service.ts (new) — SESSION_COOKIE `vms_session`, SESSION_TTL_MS 7 days,
+  hash (sha256 hex), issue/validate/revoke; parseCookieHeader helper.
+- apps/api/src/auth/session-auth.guard.ts (new) — validates cookie session, loads user, attaches
+  request.user, rejects non-ACTIVE accounts (round-2 F4), else throws 401 UNAUTHENTICATED.
+- apps/api/src/auth/origin.guard.ts (new) — CSRF Origin check for POST/PUT/PATCH/DELETE; absent
+  Origin allowed (non-browser clients); mismatch 403 CSRF_ORIGIN_REJECTED.
+- apps/api/src/rbac/permissions.guard.ts, require-permissions.decorator.ts, rbac.controller.ts (new)
+  — RBAC HTTP guard wiring (GET /rbac/roles @RequirePermissions('role:read')).
+- apps/api/src/common/http-error.filter.ts, prisma-client.token.ts (new) — temporary error envelope
+  `{ error: { code, message } }`, global filter registered in main.ts.
+- apps/api/src/auth/auth.controller.ts, auth.module.ts, account.service.ts, main.ts (modified) —
+  login/logout/me/verify-email endpoints, module wiring, `authenticate` (with timing equalisation,
+  round-2 F3), global filter.
+- apps/api/src/auth/account.service.ts (modified) — added `authenticate()` (ACTIVE + emailVerifiedAt
+  + password guards; missing/ineligible runs fixed dummy scrypt hash for timing equalisation, F3).
+- apps/api/test/a4-auth-session.test.mjs (new + round-2 updates) — 10 HTTP tests (A4-01..A4-10; A4-04
+  pending-branch discrimination via per-email fake, A4-10 non-ACTIVE session rejection).
+- apps/api/test/a2-b3-register-http.test.mjs (modified) — before-hook module wiring fixed so the
+  Nest test module satisfies the new AuthController constructor; register behaviour unchanged.
+- apps/api/test/a2-account.test.mjs (modified) — A2-01 route-surface expectation updated for the new
+  MVP endpoints; A2-15 added authenticate eligibility guards; misleading comment corrected (F5).
+- evidence/17-a4-auth-session.log (this file).
+
+=== Commands (exact) and real output ===
+
+$ npm run build
+node.exe : npm notice run studio-vms@0.0.0-spike build
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...0.0-spike build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+Result: EXIT=0 (no compiler errors).
+
+$ npm run typecheck
+node.exe : npm notice run studio-vms@0.0.0-spike typecheck
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...0.0-spike typecheck:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+Result: EXIT=0 (no compiler errors).
+
+$ npm run prisma:validate
+npm notice run studio-vms@0.0.0-spike prisma:validate
+npm notice run npm run prisma:validate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:validate
+npm notice run prisma validate --schema prisma/schema.prisma
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid 🚀
+Result: EXIT=0.
+
+$ npm run test:spike
+npm notice run studio-vms@0.0.0-spike test:spike
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...0.0-spike test:spike:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run node --test apps/api/test/spike.test.mjs
+2026-12-06 05:52:20.615 +07 [17048] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 05:52:20.619 +07 [17048] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 05:52:20.620 +07 [17048] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 05:52:20.791 +07 [15760] LOG:  database system was interrupted; last known up at 2026-12-06 05:52:12 +07
+
+2026-12-06 05:52:21.415 +07 [15760] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 05:52:21.420 +07 [15760] LOG:  redo starts at 0/318474D8
+
+2026-12-06 05:52:21.421 +07 [15760] LOG:  WARNING:  could not open directory "base/720896": No such file or directory
+
+2026-12-06 05:52:21.421 +07 [15760] LOG:  CONTEXT:  WAL redo at 0/318475B0 for Database/DROP: dir 1663/720896
+
+2026-12-06 05:52:21.421 +07 [15760] LOG:  WARNING:  some useless files may be left behind in old database directory "base/720896"
+
+2026-12-06 05:52:21.422 +07 [15760] LOG:  invalid record length at 0/31847640: expected at least 24, got 0
+
+2026-12-06 05:52:21.422 +07 [15760] LOG:  redo done at 0/318475D8 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 05:52:21.435 +07 [15820] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 05:52:21.450 +07 [15820] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.004 s, total=0.024 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/31847640, redo lsn=0/31847640
+
+2026-12-06 05:52:21.463 +07 [17048] LOG:  database system is ready to accept connections
+
+MIGRATE_DEPLOY_OUTPUT_START
+Prisma schema loaded from apps\api\prisma\schema.prisma
+Datasource "db": PostgreSQL database "vms_spike", schema "public" at "127.0.0.1:55432"
+
+6 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+MIGRATE_DEPLOY_OUTPUT_END
+DATABASE_URL=postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike
+2026-12-06 05:52:23.443 +07 [11352] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 05:52:23.443 +07 [11352] DETAIL:  Key (studio_id, active_blocked_range)=(fe200daa-2d98-4daa-80ad-88b5d09e58cb, ["2026-12-10 20:30:00+07","2026-12-11 00:30:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(fe200daa-2d98-4daa-80ad-88b5d09e58cb, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 05:52:23.443 +07 [11352] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-09-01 PASS exclusion_code=23P01 buffer=2h derived_range=true adjacent_boundary=accepted
+✔ DB-09-01 studio exclusion rejects overlap including derived 2h buffer; adjacent boundary allowed (2995.445ms)
+2026-12-06 05:52:23.504 +07 [6132] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 05:52:23.504 +07 [6132] DETAIL:  Key (studio_id, active_blocked_range)=(f06c8388-0918-4160-be36-a381a4b85387, ["2026-12-10 17:00:00+07","2026-12-10 20:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(f06c8388-0918-4160-be36-a381a4b85387, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 05:52:23.504 +07 [6132] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 05:52:23.566 +07 [18448] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 05:52:23.566 +07 [18448] DETAIL:  Key (studio_id, active_blocked_range)=(bf17f4cd-1f5a-4a7c-a212-d013234a5c73, ["2026-12-10 17:00:00+07","2026-12-10 20:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(bf17f4cd-1f5a-4a7c-a212-d013234a5c73, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+
+DB-09-02 PASS hold_vs_confirmed=exactly_one_winner cross_customer=true
+✔ DB-09-02 hold vs confirmed booking cannot both win across statuses and customers (122.2445ms)
+DB-09-03 PASS rounds=5 winners_per_round=1 rejection_code=23P01
+✔ DB-09-03 concurrent customers for one studio produce exactly one winner (277.1428ms)
+DB-09-04 PASS quantity_2_accepted overlap_quantity_1_rejected concurrent_oversell=0
+✔ DB-09-04 pool quantity 2 accepts a quantity-2 booking and rejects an overlapping quantity-1 booking (244.9746ms)
+DB-09-05 PASS inactive_status_no_conflict statuses=CANCELLED,EXPIRED
+✔ DB-09-05 inactive reservations do not conflict with an active overlap (6.5327ms)
+DB-09-06 PASS ordered_row_lock multi_equipment=2 deadlock=0 oversell=0
+✔ DB-09-06 ordered row lock across two equipment rows avoids deadlock and oversell (14.9215ms)
+DB-09-07 PASS concurrent_quantity_total_never_exceeds_pool rounds=5
+✔ DB-09-07 concurrent quantity requests cannot exceed the pool total (15.9597ms)
+DB-09-08 PASS quantity_zero_rejected quantity_negative_rejected code=23514
+✔ DB-09-08 zero and negative quantity are rejected by the database (18.1936ms)
+DB-MIG-01 PASS fresh=deployed upgrade=deployed legacy_checksum_stable=true follow_up_applied=true data_preserved=true
+✔ DB-MIG-01 real fresh and upgrade deploy preserve legacy checksum and apply follow-up (5090.2857ms)
+DB-10-01 PASS gateway_only=accepted
+✔ DB-10-01 valid gateway-only allocation is accepted (3.3762ms)
+DB-10-02 PASS no_source=rejected code=23514
+✔ DB-10-02 allocation without any source is rejected by CHECK (8.8201ms)
+DB-10-03 PASS both_sources=rejected code=23514
+✔ DB-10-03 allocation with both sources is rejected by CHECK (59.6947ms)
+DB-10-04 PASS store_credit_only=accepted mismatched_source=rejected code=23514
+✔ DB-10-04 valid store-credit and mismatched source scenarios (317.9939ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9718.0913
+Result: EXIT=0 — tests 13 pass / 0 fail.
+
+$ node --test apps/api/test/a4-auth-session.test.mjs
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (324.7837ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (6.396ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (5.9013ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (8.9747ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (15.4817ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (13.3717ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (22.8456ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (43.7655ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (12.4888ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (3.1143ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1408.4759
+Result: EXIT=0 — A4 new HTTP tests (round 2): 10/10 PASS.
+
+$ node --test apps/api/test/a2-b3-register-http.test.mjs apps/api/test/a2-account.test.mjs
+2026-12-06 05:52:07.166 +07 [16868] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 05:52:07.172 +07 [16868] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 05:52:07.172 +07 [16868] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+A2_MIGRATE_DEPLOY: deploy ok
+A2-01 PASS hash_only=true expiry_24h=true single_use=true wf16_active_transition=true atomic_consume=true safe_result=true
+✔ A2-01 registration stores only hashes and verification is single-use (WF-16) (4112.9881ms)
+A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true
+✔ A2-02 assisted find-or-create is service-only and password setup is single-use (157.1495ms)
+A2-03 PASS concurrent_winners=1 used_once=true safe_result=true
+✔ A2-03 concurrent password reset consumption yields exactly one winner (203.1602ms)
+A2-04 PASS expired_rejected=true invalid_rejected=true enumeration_safe=true input_guard=true safe_result=true
+✔ A2-04 expired tokens and unknown emails stay safe and enumeration-free (59.6284ms)
+A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true
+✔ A2-05 safe result shapes never expose raw tokens or hashes (57.4729ms)
+A2-06 PASS delivery_boundary=true intended_purpose=true
+A2-07 PASS unconfigured_delivery_fail_closed=true no_silent_noop=true
+✔ A2-06 delivery boundary receives intended internal token data (57.5218ms)
+✔ A2-07 unconfigured delivery is fail-closed (no silent noop) (0.8208ms)
+A2-08 PASS register_blocked=true assisted_blocked=true reset_blocked=true no_partial_side_effects=true
+✔ A2-08 register/assisted/reset fail closed before side effects when delivery unconfigured (9.4552ms)
+A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true
+✔ A2-09 explicit delivery adapters: Fake works; Noop is opt-in non-delivering (100.0862ms)
+A2-10 PASS reset_enumeration_safe_on_delivery_failure=true identical_shape=true sanitized_signal=true unrelated_not_swallowed=true
+✔ A2-10 password reset stays enumeration-safe when delivery fails for known account (10.8025ms)
+A2-11 PASS non_pending_not_activated=true status_not_overwritten=true token_not_burned=true
+✔ A2-11 non-pending account cannot be activated by verification token (WF-16) (54.8161ms)
+A2-12 PASS already_active_not_overwritten=true timestamp_preserved=true token_not_burned=true
+✔ A2-12 already-active account is not reactivated/overwritten by a valid token (WF-16) (57.2158ms)
+A2-13 PASS concurrent_winner=1 active_state_consistent=true token_used_once=true
+✔ A2-13 concurrent verification yields exactly one winner and consistent ACTIVE state (WF-16) (54.4239ms)
+A2-14 PASS no_unrelated_mutation=true no_new_tokens=true
+✔ A2-14 verification does not mutate unrelated fields or create side effects (WF-16) (55.4266ms)
+A2-15 PASS authenticate_eligibility=true pending_null=true unknown_null=true wrong_password_null=true
+✔ A2-15 authenticate eligibility guards: only eligible ACTIVE+verified accounts authenticate (191.9996ms)
+2026-12-06 05:52:12.194 +07 [1936] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 05:52:12.234 +07 [1936] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.014 s, total=0.040 s; sync files=4, longest=0.005 s, average=0.004 s; distance=6001 kB, estimate=6001 kB; lsn=0/31847530, redo lsn=0/318474D8
+
+B3-INC-03 PASS success=202 generic_body=true delegates=true no_userid_no_status=true
+✔ B3-INC-03 register success returns generic 202 response and delegates to AccountService (248.6554ms)
+B3-INC-03 PASS invalid_requests_rejected=true phone_mandatory=true service_not_called=true
+✔ B3-INC-03 rejects missing/invalid fields without calling service (phone mandatory) (172.3458ms)
+B3-INC-03 PASS unknown_fields_rejected=true
+✔ B3-INC-03 rejects unknown fields and does not forward them (13.5453ms)
+B3-INC-03 PASS duplicate_status_202=true duplicate_body_identical=true no_enumeration_oracle=true
+✔ B3-INC-03 duplicate email returns identical generic 202 response (enumeration-safe) (4.5589ms)
+B3-INC-03 PASS non_email_p2002_not_suppressed=true
+✔ B3-INC-03 non-email P2002 is not silently suppressed as duplicate (10.8382ms)
+B3-INC-03 PASS delivery_failure_generic_202=true no_oracle=true sanitized_signal=true unrelated_not_swallowed=true
+✔ B3-INC-03 SMTP send failure returns generic 202 (no oracle) with sanitized operational signal (15.9046ms)
+B3-INC-03 PASS delivery_not_configured_fail_closed=true no_internal_leak=true
+B3-INC-03 PASS dto_phone_mandatory=true no_new_password_policy=true
+✔ B3-INC-03 TOKEN_DELIVERY_NOT_CONFIGURED remains fail-closed (not oracle) and does not leak internals (15.5724ms)
+✔ B3-INC-03 DTO validation enforces mandatory phone and basic shape only (no new password policy) (0.3966ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5735.2946
+Result: EXIT=0 — regression green (a2-b3 8/8 PASS, a2-account 15/15 PASS; prisma migrate deploy
+applied current migrations incl. 20261206000000_a4_auth_sessions against embedded Postgres).
+
+=== Results ===
+- npm run build: PASS (EXIT=0).
+- npm run typecheck: PASS (EXIT=0).
+- npm run prisma:validate: PASS (EXIT=0).
+- npm run test:spike: PASS (EXIT=0; tests 13 pass / 0 fail).
+- node --test apps/api/test/a4-auth-session.test.mjs: PASS (EXIT=0; tests 10 pass / 0 fail).
+- Regression node --test apps/api/test/a2-b3-register-http.test.mjs apps/api/test/a2-account.test.mjs:
+  PASS (EXIT=0; tests 23 pass / 0 fail).
+
+=== NOT RUN / NOT APPLICABLE (with reason) ===
+- Live PostgreSQL (real server) session/login E2E and production deployment were NOT RUN (no external
+  DB in this environment); migration deploy executed via embedded Postgres in the A2 harness.
+
+=== Round-2 findings addressed (F1..F5) ===
+- F1: rerun `npm run test:spike` and regression command; verbatim output captured and recorded in
+  this log (no summarized placeholder remains for the regression).
+- F2: A4-04 now dispatches per-email through the fake (pending vs unknown) and asserts the generic
+  401 identity; added A2-15 service-level authenticate eligibility guards (unknown/pending/wrong
+  password -> null; eligible -> user).
+- F3: authenticate now runs scrypt verify against a fixed dummy hash for missing/ineligible accounts
+  (timing equalisation); build/typecheck PASS.
+- F4: SessionAuthGuard now rejects non-ACTIVE accounts with 401 UNAUTHENTICATED; A4-10 covers it.
+- F5: misleading comment in a2-account route-surface assertion corrected (regex scope noted).

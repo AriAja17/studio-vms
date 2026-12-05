@@ -149,7 +149,15 @@ test('A2-01 registration stores only hashes and verification is single-use (WF-1
   assert.equal(existsSync(controllerSrc), true, 'auth controller scaffold must exist');
   const controllerText = readFileSync(controllerSrc, 'utf8');
   const methods = controllerText.match(/@(Get|Post|Put|Patch|Delete|All|Head|Options)\(/g) ?? [];
-  assert.deepEqual(methods, ['@Post('], 'B3-INC-03: only POST /auth/register route handler is exposed');
+  // B3-INC-03 exposed only POST /auth/register; MVP H1 (WF-18/WF-19, A4) added
+  // POST /auth/verify-email, POST /auth/login, POST /auth/logout and GET /auth/me
+  // in auth.controller.ts (asserted here); the guarded RBAC example surface is
+  // covered by apps/api/test/a4-auth-session.test.mjs (A4-08).
+  assert.deepEqual(
+    methods,
+    ['@Post(', '@Post(', '@Post(', '@Post(', '@Get('],
+    'B3-INC-03 + MVP H1 A4: register/verify-email/login/logout POST + me GET are exposed',
+  );
   delivery.clear();
   const registration = await accounts.registerCustomer({
     fullName: 'A2 One', email: ' A2-One@Example.test ', password: 'first-secret', phone: '111',
@@ -652,4 +660,33 @@ test('A2-14 verification does not mutate unrelated fields or create side effects
   // No new tokens issued by verification itself.
   assert.equal(await prisma.oneTimeToken.count(), tokenCountBefore);
   console.log('A2-14 PASS no_unrelated_mutation=true no_new_tokens=true');
+});
+
+test('A2-15 authenticate eligibility guards: only eligible ACTIVE+verified accounts authenticate', async () => {
+  // Round-2 finding F2: service-level proof that authenticate() enforces the
+  // ACTIVE + emailVerifiedAt + password guards and returns null for every failure.
+  assert.equal(
+    await accounts.authenticate('no-such-a2-user@example.test', 'whatever-secret'),
+    null,
+    'unknown email must yield generic null',
+  );
+
+  const pendingUser = await prisma.user.findFirst({ where: { email: 'a2-two@example.test' } });
+  assert.ok(pendingUser, 'pending fixture user must exist');
+  assert.equal(pendingUser.accountStatus, 'PENDING_VERIFICATION');
+  assert.equal(
+    await accounts.authenticate('a2-two@example.test', 'whatever-secret'),
+    null,
+    'pending/unverified account must yield generic null',
+  );
+
+  const eligible = await accounts.authenticate('a2-one@example.test', 'first-secret');
+  assert.ok(eligible, 'eligible ACTIVE+verified account must authenticate');
+  assert.equal(eligible.accountStatus, 'ACTIVE');
+  assert.equal(
+    await accounts.authenticate('a2-one@example.test', 'wrong-secret'),
+    null,
+    'wrong password must yield generic null',
+  );
+  console.log('A2-15 PASS authenticate_eligibility=true pending_null=true unknown_null=true wrong_password_null=true');
 });

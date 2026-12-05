@@ -2,15 +2,38 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpCode,
   Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { AccountService } from './account.service';
+import { OriginGuard } from './origin.guard';
 import { validateRegisterCustomerDto } from './register-customer.dto';
+import {
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  SessionService,
+  parseCookieHeader,
+} from './session.service';
+import { AuthUser, SessionAuthGuard } from './session-auth.guard';
+import { RbacService } from '../rbac/rbac.service';
 
 type RegisterAcceptedResponse = {
   message: string;
 };
+
+interface RequestLike {
+  headers: { cookie?: string };
+  user?: AuthUser;
+}
+
+interface ResponseLike {
+  setHeader(name: string, value: string): void;
+}
 
 const REGISTER_ACCEPTED_MESSAGE =
   'Your request has been received. If further action is available, instructions will be sent to the provided email address.';
@@ -18,6 +41,35 @@ const REGISTER_ACCEPTED_MESSAGE =
 const REGISTER_ACCEPTED_RESPONSE: RegisterAcceptedResponse = {
   message: REGISTER_ACCEPTED_MESSAGE,
 };
+
+const SESSION_MAX_AGE_SECONDS = Math.floor(SESSION_TTL_MS / 1000);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+function invalidRequest(message: string): BadRequestException {
+  return new BadRequestException({ code: 'INVALID_REQUEST', message });
+}
+
+function buildSessionCookie(rawToken: string): string {
+  const parts = [`${SESSION_COOKIE}=${rawToken}`, 'HttpOnly', 'SameSite=Lax', 'Path=/'];
+  // Secure only in production so local HTTP development still works.
+  if (process.env.NODE_ENV === 'production') parts.push('Secure');
+  parts.push(`Max-Age=${SESSION_MAX_AGE_SECONDS}`);
+  return parts.join('; ');
+}
+
+function buildClearedSessionCookie(): string {
+  const parts = [`${SESSION_COOKIE}=`, 'HttpOnly', 'SameSite=Lax', 'Path=/'];
+  if (process.env.NODE_ENV === 'production') parts.push('Secure');
+  parts.push('Max-Age=0');
+  return parts.join('; ');
+}
 
 function isPrismaUniqueConstraint(error: unknown): error is { code: 'P2002'; meta?: unknown } {
   return (
@@ -51,13 +103,17 @@ function emitOperationalSignal(code: string): void {
 }
 
 /**
- * Auth HTTP scaffold + Customer registration endpoint (B3-INC-03).
- * No other account, verification, password, invitation, login, or session endpoints
- * are exposed in this increment.
+ * Auth HTTP endpoints. Registration (B3-INC-03) plus the MVP H1 session flow
+ * (verify-email, login, logout, me) authorized by WF-18/WF-19.
  */
 @Controller('auth')
+@UseGuards(OriginGuard)
 export class AuthController {
-  constructor(private readonly accountService: AccountService) {}
+  constructor(
+    private readonly accountService: AccountService,
+    private readonly sessionService: SessionService,
+    private readonly rbacService: RbacService,
+  ) {}
 
   @Post('register')
   @HttpCode(202)
@@ -92,5 +148,99 @@ export class AuthController {
       // to a misleading accepted response. Do not swallow unrelated errors.
       throw error;
     }
+  }
+
+  @Post('verify-email')
+  @HttpCode(200)
+  async verifyEmail(@Body() body: unknown): Promise<{ verified: true }> {
+    if (
+      !isPlainObject(body) ||
+      !hasOnlyKeys(body, ['token']) ||
+      typeof body.token !== 'string' ||
+      body.token.trim().length === 0
+    ) {
+      throw invalidRequest('Verification request is invalid.');
+    }
+
+    const result = await this.accountService.verifyEmail(body.token);
+    if (!result) {
+      throw new BadRequestException({
+        code: 'INVALID_TOKEN',
+        message: 'Verification token is invalid, expired, or already used.',
+      });
+    }
+    return { verified: true };
+  }
+
+  @Post('login')
+  @HttpCode(200)
+  async login(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: ResponseLike,
+  ): Promise<{ user: AuthUser }> {
+    if (
+      !isPlainObject(body) ||
+      !hasOnlyKeys(body, ['email', 'password']) ||
+      typeof body.email !== 'string' ||
+      typeof body.password !== 'string'
+    ) {
+      throw invalidRequest('Login request is invalid.');
+    }
+
+    const user = await this.accountService.authenticate(body.email, body.password);
+    if (!user) {
+      throw new UnauthorizedException({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid email or password.',
+      });
+    }
+
+    const { rawToken } = await this.sessionService.issue(user.id);
+    response.setHeader('Set-Cookie', buildSessionCookie(rawToken));
+    return {
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        accountStatus: user.accountStatus,
+      },
+    };
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  async logout(
+    @Req() request: RequestLike,
+    @Res({ passthrough: true }) response: ResponseLike,
+  ): Promise<void> {
+    const rawToken = parseCookieHeader(request.headers.cookie)[SESSION_COOKIE];
+    if (rawToken) await this.sessionService.revoke(rawToken);
+    response.setHeader('Set-Cookie', buildClearedSessionCookie());
+  }
+
+  @Get('me')
+  @UseGuards(SessionAuthGuard)
+  async me(@Req() request: RequestLike): Promise<{
+    id: string;
+    fullName: string;
+    email: string;
+    accountStatus: string;
+    permissions: string[];
+  }> {
+    const user = request.user;
+    if (!user) {
+      throw new UnauthorizedException({
+        code: 'UNAUTHENTICATED',
+        message: 'Authentication required.',
+      });
+    }
+    const permissions = [...(await this.rbacService.getEffectivePermissions(user.id))].sort();
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      accountStatus: user.accountStatus,
+      permissions,
+    };
   }
 }

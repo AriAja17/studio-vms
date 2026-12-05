@@ -67,11 +67,14 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 ## Yang dilarang
 
 - Menambahkan modul booking, availability, pricing, payment, endpoint
-  produksi, login/session/guard, hash-chain, audit lanjutan, atau mutasi
-  account lifecycle tanpa konfirmasi Owner (disertai bukti test). Auth service
-  A2a, RBAC service-only A3, dan audit minimum A3a hanya sesuai otorisasi
-  terbatas yang tercatat; semuanya tetap tanpa HTTP. Adapter SMTP A2-B2 juga
-  tetap tanpa HTTP controller/route.
+  produksi, hash-chain, audit lanjutan, atau mutasi account lifecycle tanpa
+  konfirmasi Owner (disertai bukti test). Auth service A2a, RBAC service-only A3,
+  dan audit minimum A3a hanya sesuai otorisasi terbatas yang tercatat; semuanya
+  tetap tanpa HTTP. Adapter SMTP A2-B2 juga tetap tanpa HTTP controller/route.
+  Login/session/guard (`auth_sessions`) kini diotorisasi untuk MVP (WF-18/WF-19,
+  Owner ACC 6 Des 2026): implementasi H1 (session server-side + RBAC guard +
+  login/logout/me + CSRF Origin) sesuai keputusan WF-19 sudah ada di working tree
+  lokal; di luar lingkup MVP tetap dilarang.
 - Memakai kredensial produksi atau data produksi.
 - Mengubah constraint DB-09/DB-10 tanpa konfirmasi Owner (disertai bukti test).
 - Menambah dependency selain `nodemailer@10.6.3` (approved A2-B2) tanpa

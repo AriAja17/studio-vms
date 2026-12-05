@@ -295,6 +295,22 @@ model OneTimeToken {
   @@map("one_time_tokens")
 }
 
+// --- A4 (MVP H1) auth sessions ---------------------------------------------
+// Server-side opaque session. Only the SHA-256 hash of the raw cookie token is
+// stored. No FK to users (A1 style is relation-free). TTL/revocation are
+// application-enforced (see SessionService).
+model AuthSession {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  sessionHash String   @unique @map("session_hash")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "auth_sessions_user_id_idx")
+  @@index([expiresAt], map: "auth_sessions_expires_at_idx")
+  @@map("auth_sessions")
+}
+
 // --- A3a audit minimum ------------------------------------------------------
 // Append-only is enforced by a PostgreSQL BEFORE UPDATE OR DELETE reject
 // trigger in migration 20261205030000_a3a_audit_minimum (not expressible in
