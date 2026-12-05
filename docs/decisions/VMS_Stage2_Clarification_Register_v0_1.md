@@ -155,6 +155,7 @@ diambil hanya sinkronisasi DDD dengan keputusan tersebut; bukan keputusan baru.
 | WF-10 | Satu reservation row = satu booking untuk satu jenis equipment; `quantity Int?` nullable — STUDIO NULL, EQUIPMENT integer positif. Kapasitas = `SUM(quantity)` reservation aktif yang overlap, dengan lock semua pool row berurutan menurut `equipment_id` dan check + insert atomik. | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v3 ACC (F4) |
 | WF-11 | Otorisasi terbatas untuk A0 close-out + inkremen pertama A1 (DB foundation) di working tree lokal: migration/schema aditif untuk delapan entitas inti + tabel pendukung, satu test fondasi, dan bukti lokal. Tidak membuka Coding Gate Fase A; DDD v0.2 Candidate dipakai sebagai basis field minimum; `timestamptz` UTC instants bersifat sementara (OI-09 tetap terbuka). | DECIDED | Owner (Ari) | 5 Des 2026 | RENCANA v1 ACC (Fast-Track A0/A1) |
 | WF-12 | Otorisasi terbatas untuk A2a Customer Account & Credentials **service-only** di working tree lokal: tambahan tipe/model `one_time_tokens`, service account/password/token, migration aditif `20261205020000_a2_account_foundation`, satu test fondasi, dan bukti lokal. Tanpa controller HTTP, session, invitation, OTP, email adapter, status akun baru, dependency/CI baru, atau keputusan bisnis baru. Tidak membuka Coding Gate Fase A; tidak mengubah status OI/R yang tercatat. | DECIDED | Owner (Ari) | 5 Des 2026 | Otorisasi terbatas A2a (ACC 5 Des 2026) |
+| WF-13 | Otorisasi terbatas A3 RBAC **service-only** (ACC 5 Des 2026): seed empat built-in role dan 63 kode permission yang disetujui dengan flag critical-nya, **nol grant `role_permissions`**, effective permission additive tanpa cache persisten, policy restricted delegation dan last-admin dry-run, serta seluruh mutasi kritis fail-closed (`CRITICAL_AUDIT_REQUIRED`) sampai A3a. Tanpa controller/HTTP, guard, session, audit, migrasi, dependency, atau keputusan bisnis baru; enam nama kritis kanonik dipertahankan apa adanya. | DECIDED | Owner (Ari) | 5 Des 2026 | ACC eksekusi A3 RBAC Basic |
 
 Catatan pelaksanaan WF-11 (5 Des 2026): otorisasi ini tidak mengubah status
 OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
@@ -162,9 +163,23 @@ OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
 Catatan pelaksanaan WF-12 (5 Des 2026): A2a telah **selesai lokal dan ditinjau Supervisor**.
 Bukti `evidence/11-a2-account-foundation.log`: 4/4 test A2 PASS, A1 2/2 dan spike 13/13
 tanpa regresi; token hanya disimpan sebagai hash SHA-256, sekali pakai, kedaluwarsa 24 jam.
-A2 keseluruhan tetap **incomplete**; A3 menjadi work package berikutnya; A3a dan A4 tetap
+A2 keseluruhan tetap **incomplete**; A3 RBAC service-only telah diimplementasikan
+lokal (lihat WF-13) dan menunggu final acceptance Supervisor; A3a dan A4 tetap
 **not started**. DR-AUTH-01, R-08, dan OI-37 sengaja tetap **unresolved**. Tidak ada
 commit, push, merge, PR, atau GitHub write.
+
+Catatan pelaksanaan WF-13 (5 Des 2026): A3 RBAC service-only telah
+**diimplementasikan lokal dan menunggu final acceptance Supervisor**. Bukti
+`evidence/12-a3-rbac-basic.log`: 9/9 test A3 PASS, regresi 13/13 spike, 2/2 A1,
+4/4 A2a; nol grant `role_permissions` dipertahankan. Koreksi final Reviewer:
+target assignment yang tidak ada atau diarsipkan ditolak dengan
+`INVALID_ASSIGNMENT_TARGET`, bukan dianggap role dengan himpunan izin kosong.
+Asumsi sementara last-admin — karena
+skema A1 tidak memiliki field deaktivasi akun maupun status `ACTIVE` kanonik,
+setiap baris user yang ada dianggap aktif/eligible; ini batasan yang harus
+ditinjau saat account lifecycle diotorisasi. Pemeriksaan last-admin hanya
+dry-run policy, bukan izin mutasi. DR-AUTH-01, R-08, OI-37, AUDIT-01, R-04,
+OI-26, dan Coding Gate sengaja tidak diubah; A3a tetap terpisah.
 
 Catatan pelaksanaan WF-09/WF-10 (5 Des 2026): migration lama diverifikasi
 `git diff --exit-code HEAD -- <path>` bersih; bukti 13/13 test PASS, skenario
