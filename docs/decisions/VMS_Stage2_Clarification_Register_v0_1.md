@@ -157,6 +157,7 @@ diambil hanya sinkronisasi DDD dengan keputusan tersebut; bukan keputusan baru.
 | WF-12 | Otorisasi terbatas untuk A2a Customer Account & Credentials **service-only** di working tree lokal: tambahan tipe/model `one_time_tokens`, service account/password/token, migration aditif `20261205020000_a2_account_foundation`, satu test fondasi, dan bukti lokal. Tanpa controller HTTP, session, invitation, OTP, email adapter, status akun baru, dependency/CI baru, atau keputusan bisnis baru. Tidak membuka Coding Gate Fase A; tidak mengubah status OI/R yang tercatat. | DECIDED | Owner (Ari) | 5 Des 2026 | Otorisasi terbatas A2a (ACC 5 Des 2026) |
 | WF-13 | Otorisasi terbatas A3 RBAC **service-only** (ACC 5 Des 2026): seed empat built-in role dan 63 kode permission yang disetujui dengan flag critical-nya, **nol grant `role_permissions`**, effective permission additive tanpa cache persisten, policy restricted delegation dan last-admin dry-run, serta seluruh mutasi kritis fail-closed (`CRITICAL_AUDIT_REQUIRED`) sampai A3a. Tanpa controller/HTTP, guard, session, audit, migrasi, dependency, atau keputusan bisnis baru; enam nama kritis kanonik dipertahankan apa adanya. | DECIDED | Owner (Ari) | 5 Des 2026 | ACC eksekusi A3 RBAC Basic |
 | WF-14 | Otorisasi terbatas A3a Audit Minimum (target penyelesaian Phase A-Alpha): tabel `audit_log_entries` dengan field wajib dan placeholder hash nullable, trigger penolak UPDATE/DELETE (SQLSTATE 42501 / `AUDIT_IMMUTABLE`), `AuditService` dengan `correlationId` eksplisit dan metadata teredaksi, serta mutasi RBAC kritis yang didukung model saat ini (assign role, revoke role, replace role permissions) dalam satu transaksi Prisma bersama audit append. AUDIT-01 memakai keputusan fail-closed 4 Des 2026 pada baris SEC-07; API §330 disinkronkan. Tanpa HTTP, session, hash-chain, grant/default admin, dependency baru, atau perubahan status R/OI. | DECIDED | Owner (Ari) | 5 Des 2026 | Phase A-Alpha completion target (A3a) |
+| WF-15 | DR-AUTH-01 (strategi sesi autentikasi): Project Owner menyetujui **server-side opaque session cookie**; record sesi persisten di PostgreSQL tabel `auth_sessions` (nama kanonik OI-38); hanya **hash** kredensial sesi yang disimpan (bukan raw session ID); cookie memakai atribut aman (`HttpOnly`, `Secure`, kebijakan `SameSite` yang sesuai); **CSRF protection wajib**; revokasi sesi dikelola server-side; permission RBAC tetap berasal dari database (sesi bukan sumber kebenaran permission). Detail teknis tersisa (TTL absolut/idle, rotation, concurrent session limit, logout/global revocation semantics, nilai SameSite/cross-origin, mekanisme delivery+validasi CSRF, perilaku secure cookie dev vs prod, invalidasi sesi setelah reset password/deaktivasi/perubahan permission kritis) **PROPOSED / butuh review Backend+Frontend+Security**. Tidak mengimplementasi login/logout/session; tidak mengubah A2a/A3/A3a. | DECIDED (strategic) | Owner (Ari) | 5 Des 2026 | DR-AUTH-01 decision record |
 
 Catatan pelaksanaan WF-11 (5 Des 2026): otorisasi ini tidak mengubah status
 OI-26/R-04/R-05/R-06/Coding Gate; bukti di `evidence/10-a0-a1-foundation.log`.
@@ -207,6 +208,17 @@ free-text), menolak nested object/array tidak sah, dan mengganti nilai string
 yang terdeteksi mengandung credential material. Bukti 20/20 A3a PASS + regresi
 9/9, 13/13, 2/2, 4/4 di `evidence/13-a3a-audit-minimum.log`. Tidak ada perubahan
 status R-05/R-06, OI, atau Coding Gate.
+
+Catatan keputusan DR-AUTH-01 (5 Des 2026): Project Owner menyetujui strategi
+strategis sesi autentikasi (server-side opaque session cookie, `auth_sessions`
+persisten PostgreSQL, hash kredensial sesi saja, HttpOnly+Secure+SameSite yang
+sesuai, CSRF wajib, revokasi server-side, RBAC tetap DB-derived). Detail teknis
+tersisa tetap PROPOSED dan butuh review Backend+Frontend+Security (TTL
+absolut/idle, rotation, concurrent limit, logout/global revocation, nilai
+SameSite/cross-origin, mekanisme CSRF, secure-cookie dev vs prod, invalidasi
+sesi setelah reset/deaktivasi/perubahan permission kritis). R-08, OI-37, OI-14,
+semantik status pasca-verifikasi email, detail password policy, dan kontrak
+accept-invitation tetap tidak diubah/tidak ditutup.
 
 Catatan pelaksanaan WF-09/WF-10 (5 Des 2026): migration lama diverifikasi
 `git diff --exit-code HEAD -- <path>` bersih; bukti 13/13 test PASS, skenario
