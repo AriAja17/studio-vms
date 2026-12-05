@@ -1,8 +1,9 @@
 // A2 account services. Library/service layer only: no controllers or
 // public HTTP routes in this increment. No session, OTP, invitation, or
-// account lifecycle status changes. Token delivery uses an explicit
-// TokenDeliveryPort (external email adapter may be configured); no delivery
-// secrets/tokens are returned or logged by this service.
+// deactivation/reactivation lifecycle. Customer email verification follows
+// WF-16: atomic token consume + emailVerifiedAt + PENDING_VERIFICATION -> ACTIVE.
+// Token delivery uses an explicit TokenDeliveryPort (external email adapter may
+// be configured); no delivery secrets/tokens are returned or logged by this service.
 import { PrismaClient } from '@prisma/client';
 import { PasswordService } from './password.service';
 import {
@@ -172,21 +173,36 @@ export class AccountService {
     };
   }
 
-  // Successful verification sets email_verified_at only. No new account status.
+  // WF-16: successful verification atomically consumes the one-time token,
+  // sets emailVerifiedAt, and transitions PENDING_VERIFICATION -> ACTIVE.
+  // Only an account currently in PENDING_VERIFICATION is eligible. Non-pending
+  // states (including deactivated) are never activated/reactivated and their
+  // status is never overwritten. If a valid token is presented for a non-pending
+  // account, the transaction rolls back so the token is not burned.
   async verifyEmail(
     rawToken: string,
   ): Promise<{ userId: string; emailVerifiedAt: Date } | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const userId = await new TokenService(tx).consume(rawToken, 'VERIFY_EMAIL');
-      if (!userId) return null;
-      const user = await tx.user.update({
-        where: { id: userId },
-        data: { emailVerifiedAt: new Date() },
-        select: { id: true, emailVerifiedAt: true },
+    const NOT_ELIGIBLE = 'EMAIL_VERIFICATION_NOT_ELIGIBLE';
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const userId = await new TokenService(tx).consume(rawToken, 'VERIFY_EMAIL');
+        if (!userId) return null;
+        const verifiedAt = new Date();
+        const updated = await tx.user.updateMany({
+          where: { id: userId, accountStatus: 'PENDING_VERIFICATION' },
+          data: { emailVerifiedAt: verifiedAt, accountStatus: 'ACTIVE' },
+        });
+        if (updated.count !== 1) {
+          // Eligible guard failed (account not PENDING_VERIFICATION). Roll back
+          // token consumption and do not mutate account state.
+          throw new Error(NOT_ELIGIBLE);
+        }
+        return { userId, emailVerifiedAt: verifiedAt };
       });
-      if (!user.emailVerifiedAt) return null;
-      return { userId: user.id, emailVerifiedAt: user.emailVerifiedAt };
-    });
+    } catch (err) {
+      if (err instanceof Error && err.message === NOT_ELIGIBLE) return null;
+      throw err;
+    }
   }
 
   async setupPassword(rawToken: string, password: string): Promise<{ userId: string } | null> {

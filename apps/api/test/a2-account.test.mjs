@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import pg from 'pg';
@@ -144,9 +144,12 @@ after(async () => {
   if (instance) await stopPostgres(instance);
 });
 
-test('A2-01 registration stores only hashes and verification is single-use', async () => {
-  assert.equal(existsSync(resolve(ROOT, 'apps/api/src/auth/auth.controller.ts')), false,
-    'A2a must not expose HTTP controllers');
+test('A2-01 registration stores only hashes and verification is single-use (WF-16)', async () => {
+  const controllerSrc = resolve(ROOT, 'apps/api/src/auth/auth.controller.ts');
+  assert.equal(existsSync(controllerSrc), true, 'auth controller scaffold must exist');
+  const controllerText = readFileSync(controllerSrc, 'utf8');
+  const methods = controllerText.match(/@(Get|Post|Put|Patch|Delete|All|Head|Options)\(/g) ?? [];
+  assert.deepEqual(methods, ['@Post('], 'B3-INC-03: only POST /auth/register route handler is exposed');
   delivery.clear();
   const registration = await accounts.registerCustomer({
     fullName: 'A2 One', email: ' A2-One@Example.test ', password: 'first-secret', phone: '111',
@@ -173,13 +176,24 @@ test('A2-01 registration stores only hashes and verification is single-use', asy
 
   const verified = await accounts.verifyEmail(delivered.rawToken);
   assert.ok(verified);
+  assert.equal(verified.userId, registration.userId);
+  assert.ok(verified.emailVerifiedAt instanceof Date);
   const after = await prisma.user.findUnique({ where: { id: registration.userId } });
   assert.ok(after.emailVerifiedAt);
-  assert.equal(after.accountStatus, 'PENDING_VERIFICATION', 'no new account status value');
+  assert.equal(after.accountStatus, 'ACTIVE', 'WF-16: pending customer becomes ACTIVE on successful verification');
+  assert.equal(after.emailVerifiedAt.toISOString(), verified.emailVerifiedAt.toISOString());
+  const consumed = await prisma.oneTimeToken.findFirst({
+    where: { userId: registration.userId, type: 'VERIFY_EMAIL' },
+  });
+  assert.ok(consumed.usedAt, 'verification token must be consumed atomically with activation');
+
   assert.equal(await accounts.verifyEmail(delivered.rawToken), null, 'single use');
+  const afterReplay = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(afterReplay.accountStatus, 'ACTIVE');
+  assert.equal(afterReplay.emailVerifiedAt.toISOString(), after.emailVerifiedAt.toISOString());
   assert.equal(await accounts.verifyPassword(registration.userId, 'first-secret'), true);
   assert.equal(await accounts.verifyPassword(registration.userId, 'wrong'), false);
-  console.log('A2-01 PASS hash_only=true expiry_24h=true single_use=true no_status_invention=true safe_result=true');
+  console.log('A2-01 PASS hash_only=true expiry_24h=true single_use=true wf16_active_transition=true atomic_consume=true safe_result=true');
 });
 
 test('A2-02 assisted find-or-create is service-only and password setup is single-use', async () => {
@@ -262,11 +276,18 @@ test('A2-04 expired tokens and unknown emails stay safe and enumeration-free', a
     },
   });
   assert.equal(await accounts.verifyEmail(rawExpired), null, 'expired token must fail');
-  const user = await prisma.user.findUnique({ where: { id: registration.userId } });
-  assert.equal(user.emailVerifiedAt, null);
+  const afterExpired = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(afterExpired.emailVerifiedAt, null);
+  assert.equal(afterExpired.accountStatus, 'PENDING_VERIFICATION', 'expired token must not activate account');
+
+  assert.equal(await accounts.verifyEmail(`invalid-${randomUUID()}`), null, 'invalid token must fail');
+  const afterInvalid = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(afterInvalid.emailVerifiedAt, null);
+  assert.equal(afterInvalid.accountStatus, 'PENDING_VERIFICATION', 'invalid token must not activate account');
+
   await assert.rejects(() => accounts.setupPassword('unused-token', '   '), /INVALID_PASSWORD/);
   assertNoRawTokenInResult(registration, [verifyMsg?.rawToken]);
-  console.log('A2-04 PASS expired_rejected=true enumeration_safe=true input_guard=true safe_result=true');
+  console.log('A2-04 PASS expired_rejected=true invalid_rejected=true enumeration_safe=true input_guard=true safe_result=true');
 });
 
 test('A2-05 safe result shapes never expose raw tokens or hashes', async () => {
@@ -513,4 +534,122 @@ test('A2-10 password reset stays enumeration-safe when delivery fails for known 
   );
 
   console.log('A2-10 PASS reset_enumeration_safe_on_delivery_failure=true identical_shape=true sanitized_signal=true unrelated_not_swallowed=true');
+});
+
+test('A2-11 non-pending account cannot be activated by verification token (WF-16)', async () => {
+  delivery.clear();
+  const registration = await accounts.registerCustomer({
+    fullName: 'A2 Eleven', email: 'a2-eleven@example.test', password: 'eleven-secret',
+  });
+  const delivered = delivery.latest('VERIFY_EMAIL', registration.userId);
+  assert.ok(delivered?.rawToken);
+
+  // Simulate a non-pending lifecycle state (test-only arbitrary value; no
+  // deactivated/reactivation lifecycle is implemented in this increment).
+  await prisma.user.update({
+    where: { id: registration.userId },
+    data: { accountStatus: 'DEACTIVATED_TEST_ONLY', emailVerifiedAt: null },
+  });
+
+  const result = await accounts.verifyEmail(delivered.rawToken);
+  assert.equal(result, null, 'non-pending account must not be activated');
+  const after = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(after.accountStatus, 'DEACTIVATED_TEST_ONLY', 'status must not be overwritten');
+  assert.equal(after.emailVerifiedAt, null, 'emailVerifiedAt must not be set for non-pending account');
+
+  const token = await prisma.oneTimeToken.findFirst({
+    where: { tokenHash: hashOf(delivered.rawToken), type: 'VERIFY_EMAIL' },
+  });
+  assert.equal(token.usedAt, null, 'token must not be consumed when account is not eligible');
+  console.log('A2-11 PASS non_pending_not_activated=true status_not_overwritten=true token_not_burned=true');
+});
+
+test('A2-12 already-active account is not reactivated/overwritten by a valid token (WF-16)', async () => {
+  delivery.clear();
+  const registration = await accounts.registerCustomer({
+    fullName: 'A2 Twelve', email: 'a2-twelve@example.test', password: 'twelve-secret',
+  });
+  const firstToken = delivery.latest('VERIFY_EMAIL', registration.userId).rawToken;
+  const firstVerify = await accounts.verifyEmail(firstToken);
+  assert.ok(firstVerify);
+  const active = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(active.accountStatus, 'ACTIVE');
+  const firstVerifiedAt = active.emailVerifiedAt;
+  assert.ok(firstVerifiedAt);
+
+  // Manually issue another valid verification token for the now-ACTIVE account.
+  const rawSecond = `second-${randomUUID()}`;
+  await prisma.oneTimeToken.create({
+    data: {
+      type: 'VERIFY_EMAIL',
+      tokenHash: hashOf(rawSecond),
+      userId: registration.userId,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    },
+  });
+
+  const secondResult = await accounts.verifyEmail(rawSecond);
+  assert.equal(secondResult, null, 'already-active account must not be re-verified/overwritten');
+  const after = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(after.accountStatus, 'ACTIVE');
+  assert.equal(after.emailVerifiedAt.toISOString(), firstVerifiedAt.toISOString());
+  const secondToken = await prisma.oneTimeToken.findFirst({ where: { tokenHash: hashOf(rawSecond) } });
+  assert.equal(secondToken.usedAt, null, 'token for non-pending account must not be consumed');
+  console.log('A2-12 PASS already_active_not_overwritten=true timestamp_preserved=true token_not_burned=true');
+});
+
+test('A2-13 concurrent verification yields exactly one winner and consistent ACTIVE state (WF-16)', async () => {
+  delivery.clear();
+  const registration = await accounts.registerCustomer({
+    fullName: 'A2 Thirteen', email: 'a2-thirteen@example.test', password: 'thirteen-secret',
+  });
+  const delivered = delivery.latest('VERIFY_EMAIL', registration.userId);
+  assert.ok(delivered?.rawToken);
+
+  const results = await Promise.allSettled([
+    accounts.verifyEmail(delivered.rawToken),
+    accounts.verifyEmail(delivered.rawToken),
+  ]);
+
+  const fulfilled = results.filter((r) => r.status === 'fulfilled');
+  const rejected = results.filter((r) => r.status === 'rejected');
+  assert.equal(rejected.length, 0, `unexpected rejection: ${rejected.map((r) => r.reason?.message).join(',')}`);
+  const winners = fulfilled.filter((r) => r.value !== null);
+  const losers = fulfilled.filter((r) => r.value === null);
+  assert.equal(winners.length, 1, 'exactly one concurrent verification must succeed');
+  assert.equal(losers.length, 1, 'the other concurrent attempt must fail safely');
+
+  const after = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(after.accountStatus, 'ACTIVE');
+  assert.ok(after.emailVerifiedAt);
+  const usedCount = await prisma.oneTimeToken.count({
+    where: { tokenHash: hashOf(delivered.rawToken), type: 'VERIFY_EMAIL', usedAt: { not: null } },
+  });
+  assert.equal(usedCount, 1, 'token must be consumed exactly once');
+  console.log('A2-13 PASS concurrent_winner=1 active_state_consistent=true token_used_once=true');
+});
+
+test('A2-14 verification does not mutate unrelated fields or create side effects (WF-16)', async () => {
+  delivery.clear();
+  const registration = await accounts.registerCustomer({
+    fullName: 'A2 Fourteen', email: 'a2-fourteen@example.test', password: 'fourteen-secret', phone: '1414',
+  });
+  const before = await prisma.user.findUnique({ where: { id: registration.userId } });
+  const tokenCountBefore = await prisma.oneTimeToken.count();
+  const delivered = delivery.latest('VERIFY_EMAIL', registration.userId);
+
+  const verified = await accounts.verifyEmail(delivered.rawToken);
+  assert.ok(verified);
+
+  const after = await prisma.user.findUnique({ where: { id: registration.userId } });
+  assert.equal(after.fullName, before.fullName);
+  assert.equal(after.email, before.email);
+  assert.equal(after.phone, before.phone);
+  assert.equal(after.passwordHash, before.passwordHash);
+  assert.equal(after.locale, before.locale);
+  assert.equal(after.accountStatus, 'ACTIVE');
+  assert.ok(after.emailVerifiedAt);
+  // No new tokens issued by verification itself.
+  assert.equal(await prisma.oneTimeToken.count(), tokenCountBefore);
+  console.log('A2-14 PASS no_unrelated_mutation=true no_new_tokens=true');
 });

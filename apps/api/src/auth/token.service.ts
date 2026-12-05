@@ -42,6 +42,7 @@ export class TokenService {
          SET used_at = now()
        WHERE token_hash = ${tokenHash}
          AND type = ${purpose}::one_time_token_type
+         AND user_id IS NOT NULL
          AND used_at IS NULL
          AND expires_at > now()
       RETURNING user_id`;
