@@ -1,5 +1,5 @@
-// A6 (MVP H3) + A10 (MVP H7): OpenAPI 3.0.3 hand-written document (no dependency).
-// Final MVP v0 (version 0.2.0). Served at GET /docs/openapi.json; Swagger UI at GET /docs.
+// A6 (MVP H3) + A10 (MVP H7) + H8 (WF-27): OpenAPI 3.0.3 hand-written document (no dependency).
+// Final MVP v0 (version 0.3.0). Served at GET /docs/openapi.json; Swagger UI at GET /docs.
 // Uniform error envelope: `{ error: { code, message, traceId, details? } }` (ErrorEnvelope, traceId required).
 const errorEnvelope = {
   type: 'object',
@@ -92,6 +92,7 @@ const availabilitySchema = {
           'INVALID_START_GRANULARITY',
           'OUTSIDE_OPERATING_HOURS',
           'STUDIO_CONFLICT',
+          'STUDIO_BLOCKED',
           'EQUIPMENT_UNAVAILABLE',
         ],
       },
@@ -291,6 +292,26 @@ const paymentInitiateResponseExample = {
   dpDeadlineAt: '2026-12-07T02:30:00.000Z',
 } as const;
 
+const studioExample = {
+  id: UUID,
+  name: 'Studio Melodi',
+  description: null,
+  hourlyRate: '150000',
+  status: 'ACTIVE',
+  facilities: 'AC, Sound System, Keyboard',
+  startGranularityMinutes: 15,
+  operatingHours: [{ dayOfWeek: 1, opensAt: '09:00', closesAt: '21:00' }],
+} as const;
+
+const equipmentExample = {
+  id: UUID2,
+  name: 'Microphone Shure SM58',
+  totalQuantity: 4,
+  rentalPriceMethod: null,
+  rate: '25000',
+  status: 'ACTIVE',
+} as const;
+
 const notFound = errorResponse('Not found.', 'NOT_FOUND', 'Not found.');
 const invalidRequest = errorResponse('Invalid request.', 'INVALID_REQUEST', 'The request is invalid.');
 const unauthenticated = errorResponse('Authentication required.', 'UNAUTHENTICATED', 'Authentication required.');
@@ -314,12 +335,97 @@ const equipmentRequestItem = {
   properties: { equipmentId: { type: 'string', format: 'uuid' }, quantity: { type: 'integer', minimum: 1 } },
 } as const;
 
+const ACCEPTED_GENERIC_EXAMPLE = 'If the account exists, instructions will be sent to the provided email address.';
+
+const studioBlockSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    studioId: { type: 'string', format: 'uuid' },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    reason: { type: 'string', nullable: true },
+    createdBy: { type: 'string', format: 'uuid', nullable: true },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+} as const;
+
+const studioBlockCreateSchema = {
+  type: 'object',
+  required: ['studioId', 'startsAt', 'endsAt'],
+  properties: {
+    studioId: { type: 'string', format: 'uuid' },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    reason: { type: 'string' },
+  },
+} as const;
+
+const studioBlockExample = { id: UUID, studioId: UUID2, startsAt: ISO, endsAt: ISO_END, reason: 'setup', createdBy: UUID3, createdAt: ISO } as const;
+const studioBlockCreateExample = { studioId: UUID2, startsAt: ISO, endsAt: ISO_END, reason: 'setup' } as const;
+
+const equipmentBlockSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    equipmentId: { type: 'string', format: 'uuid' },
+    quantity: { type: 'integer', minimum: 1 },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    reason: { type: 'string', nullable: true },
+    createdBy: { type: 'string', format: 'uuid', nullable: true },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+} as const;
+
+const equipmentBlockCreateSchema = {
+  type: 'object',
+  required: ['equipmentId', 'quantity', 'startsAt', 'endsAt'],
+  properties: {
+    equipmentId: { type: 'string', format: 'uuid' },
+    quantity: { type: 'integer', minimum: 1 },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    reason: { type: 'string' },
+  },
+} as const;
+
+const equipmentBlockExample = { id: UUID, equipmentId: UUID2, quantity: 1, startsAt: ISO, endsAt: ISO_END, reason: 'repair', createdBy: UUID3, createdAt: ISO } as const;
+const equipmentBlockCreateExample = { equipmentId: UUID2, quantity: 1, startsAt: ISO, endsAt: ISO_END, reason: 'repair' } as const;
+
+const FRONTEND_DESCRIPTION = `OpenAPI 0.3.0 final MVP v0 for Studio VMS (1 Order = 1 studio; DP fixed; simulated payment; uniform error envelope with traceId). Frontend handoff; money BigInt as string (IDR); session cookie \`vms_session\`.
+
+Endpoints grouped by role:
+
+**Public (no session):**
+- auth: POST /auth/register, POST /auth/verify-email, POST /auth/verify-email/resend, POST /auth/login, POST /auth/logout, POST /auth/password/forgot, POST /auth/password/reset
+- catalog reads: GET /studios, GET /studios/{id}, GET /equipment, GET /equipment/{id} (non-ACTIVE 404; ?status=all needs session+permission)
+- availability + pricing: GET /studios/{id}/availability, POST /quotes
+- payments: POST /webhooks/payments (HMAC-signed, no session)
+- docs: GET /docs, GET /docs/openapi.json
+
+**Customer (session; own data):**
+- session: GET /auth/me
+- orders: POST /orders (order:create; Idempotency-Key), GET /orders/{id}
+- payments: POST /orders/{id}/payments/initiate (payment:initiate)
+- bookings: GET /me/bookings, GET /bookings/{id}, POST /bookings/{id}/cancel
+
+**Staff / Manager (session + permission):**
+- catalog writes: POST/PATCH/DELETE /studios, POST/PATCH/DELETE /equipment (studio:create/studio:update, equipment:manage); ?status=all (studio:read/equipment:read)
+- bookings operational: GET /bookings (booking:read-operational), GET /bookings/{id}, PATCH /bookings/{id}/status (booking:read-operational), POST /bookings/{id}/cancel (booking:cancel:manage)
+- schedule blocks (Manager): POST/GET/DELETE /studio-blocks (studio:block:create); POST/GET/DELETE /equipment-blocks (equipment:block:manage)
+- assisted booking: POST /assisted/orders (customer:lookup + booking:create:assisted; Idempotency-Key or server uuid)
+- rbac: GET /rbac/roles (role:read)
+
+**Super Admin:** RBAC/permissions management surface per RBAC spec (not expanded here).
+`.trim();
+
 export const openApiV0 = {
   openapi: '3.0.3',
   info: {
     title: 'Studio VMS API',
-    version: '0.2.0',
-    description: 'OpenAPI final MVP v0 for Studio VMS (1 Order = 1 studio; DP fixed; simulated payment; uniform error envelope with traceId).',
+    version: '0.3.0',
+    description: FRONTEND_DESCRIPTION,
   },
   servers: [{ url: '/' }],
   components: {
@@ -434,7 +540,7 @@ export const openApiV0 = {
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
         responses: {
-          '204': { description: 'Logged out.' },
+          '204': { description: 'Logged out.', example: null },
         },
       },
     },
@@ -499,8 +605,10 @@ export const openApiV0 = {
       get: {
         tags: ['studios'],
         summary: 'Get studio',
+        description: 'Public; non-ACTIVE records return 404 for anonymous. `?status=all` requires session + studio:read.',
+        parameters: [{ name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['all'] } }, sessionCookie],
         responses: {
-          '200': { description: 'Studio.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' } } } },
+          '200': { description: 'Studio.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' }, example: studioExample } } },
           '404': notFound,
         },
       },
@@ -509,9 +617,9 @@ export const openApiV0 = {
         summary: 'Update studio (studio:update)',
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' }, example: studioExample } } },
         responses: {
-          '200': { description: 'Updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' } } } },
+          '200': { description: 'Updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' }, example: studioExample } } },
           '400': invalidRequest,
           '401': unauthenticated,
           '403': forbidden,
@@ -602,7 +710,7 @@ export const openApiV0 = {
         summary: 'Create equipment (equipment:manage)',
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
         responses: {
           '201': { description: 'Created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
           '400': invalidRequest,
@@ -616,8 +724,10 @@ export const openApiV0 = {
       get: {
         tags: ['equipment'],
         summary: 'Get equipment',
+        description: 'Public; non-ACTIVE records return 404 for anonymous. `?status=all` requires session + equipment:read.',
+        parameters: [{ name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['all'] } }, sessionCookie],
         responses: {
-          '200': { description: 'Equipment.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
+          '200': { description: 'Equipment.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
           '404': notFound,
         },
       },
@@ -626,9 +736,9 @@ export const openApiV0 = {
         summary: 'Update equipment (equipment:manage)',
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
-        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
         responses: {
-          '200': { description: 'Updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
+          '200': { description: 'Updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
           '400': invalidRequest,
           '401': unauthenticated,
           '403': forbidden,
@@ -839,7 +949,7 @@ export const openApiV0 = {
         responses: {
           '200': {
             description: 'Cancelled booking view + note.',
-            content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/BookingView' }, { type: 'object', properties: { note: { type: 'string' } } }] } } },
+            content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/BookingView' }, { type: 'object', properties: { note: { type: 'string' } } }] }, example: { ...bookingViewExample, status: 'CANCELLED', orderStatus: 'CANCELLED', cancelledAt: ISO, cancelNote: 'DP hangus', note: 'DP hangus' } } },
           },
           '401': unauthenticated,
           '403': forbidden,
@@ -874,6 +984,158 @@ export const openApiV0 = {
         },
       },
     },
+    '/auth/verify-email/resend': {
+      post: {
+        tags: ['auth'],
+        summary: 'Resend verification email (B2; enumeration-safe; always 202)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } }, example: { email: 'budi@example.test' } } },
+        },
+        responses: {
+          '202': { description: 'Accepted; identical for existing/unknown; reveals nothing.', content: { 'application/json': { schema: { type: 'object', properties: { message: { type: 'string' } } }, example: { message: ACCEPTED_GENERIC_EXAMPLE } } } },
+          '400': invalidRequest,
+        },
+      },
+    },
+    '/auth/password/forgot': {
+      post: {
+        tags: ['auth'],
+        summary: 'Forgot password (B1; enumeration-safe; always 202)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } }, example: { email: 'budi@example.test' } } },
+        },
+        responses: {
+          '202': { description: 'Accepted; identical for existing/unknown.', content: { 'application/json': { schema: { type: 'object', properties: { message: { type: 'string' } } }, example: { message: ACCEPTED_GENERIC_EXAMPLE } } } },
+          '400': invalidRequest,
+        },
+      },
+    },
+    '/auth/password/reset': {
+      post: {
+        tags: ['auth'],
+        summary: 'Reset password with one-time token (B1; revokes ALL sessions)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['token', 'password'], properties: { token: { type: 'string' }, password: { type: 'string', minLength: 1, maxLength: 1024 } } }, example: { token: 'one-time-token', password: 'NewSecret123!' } } },
+        },
+        responses: {
+          '200': { description: 'Password reset.', content: { 'application/json': { schema: { type: 'object', properties: { reset: { type: 'boolean', example: true } } }, example: { reset: true } } } },
+          '400': { ...invalidRequest, description: 'Invalid token or invalid request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_TOKEN', message: 'Password reset token is invalid or expired.', traceId: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70' } } } } },
+        },
+      },
+    },
+    '/studio-blocks': {
+      get: {
+        tags: ['blocks'],
+        summary: 'List studio schedule blocks (studio:block:create)',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'studioId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date-time' } },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date-time' } },
+        ],
+        responses: {
+          '200': { description: 'Studio blocks.', content: { 'application/json': { schema: { type: 'array', items: studioBlockSchema }, example: [studioBlockExample] } } },
+          '400': invalidRequest, '401': unauthenticated, '403': forbidden,
+        },
+      },
+      post: {
+        tags: ['blocks'],
+        summary: 'Create studio schedule block (Manager; studio:block:create)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        requestBody: { required: true, content: { 'application/json': { schema: studioBlockCreateSchema, example: studioBlockCreateExample } } },
+        responses: {
+          '201': { description: 'Created.', content: { 'application/json': { schema: studioBlockSchema, example: studioBlockExample } } },
+          '400': invalidRequest, '401': unauthenticated, '403': forbidden,
+        },
+      },
+    },
+    '/studio-blocks/{id}': {
+      parameters: [idParam],
+      delete: {
+        tags: ['blocks'],
+        summary: 'Delete studio schedule block (studio:block:create)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: { '204': { description: 'Deleted.' }, '400': invalidRequest, '401': unauthenticated, '403': forbidden, '404': notFound },
+      },
+    },
+    '/equipment-blocks': {
+      get: {
+        tags: ['blocks'],
+        summary: 'List equipment schedule blocks (equipment:block:manage)',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'equipmentId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date-time' } },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date-time' } },
+        ],
+        responses: {
+          '200': { description: 'Equipment blocks.', content: { 'application/json': { schema: { type: 'array', items: equipmentBlockSchema }, example: [equipmentBlockExample] } } },
+          '400': invalidRequest, '401': unauthenticated, '403': forbidden,
+        },
+      },
+      post: {
+        tags: ['blocks'],
+        summary: 'Create equipment schedule block (Manager; equipment:block:manage)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        requestBody: { required: true, content: { 'application/json': { schema: equipmentBlockCreateSchema, example: equipmentBlockCreateExample } } },
+        responses: {
+          '201': { description: 'Created.', content: { 'application/json': { schema: equipmentBlockSchema, example: equipmentBlockExample } } },
+          '400': invalidRequest, '401': unauthenticated, '403': forbidden,
+        },
+      },
+    },
+    '/equipment-blocks/{id}': {
+      parameters: [idParam],
+      delete: {
+        tags: ['blocks'],
+        summary: 'Delete equipment schedule block (equipment:block:manage)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: { '204': { description: 'Deleted.' }, '400': invalidRequest, '401': unauthenticated, '403': forbidden, '404': notFound },
+      },
+    },
+    '/assisted/orders': {
+      post: {
+        tags: ['orders'],
+        summary: 'Assisted booking (customer:lookup + booking:create:assisted; find-or-create customer)',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', minLength: 1, maxLength: 200 }, description: 'Single printable value; invalid -> 400. If omitted, a server-generated uuid key is used.' },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['customer', 'studioId', 'startsAt', 'durationHours'],
+                properties: {
+                  customer: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' }, fullName: { type: 'string', description: 'Required when creating a new customer.' }, phone: { type: 'string' } } },
+                  studioId: { type: 'string', format: 'uuid' },
+                  startsAt: { type: 'string', format: 'date-time' },
+                  durationHours: { type: 'integer', minimum: 1, maximum: 24 },
+                  equipment: { type: 'array', maxItems: 10, items: equipmentRequestItem },
+                },
+              },
+              example: { customer: { email: 'customer@example.test', fullName: 'Budi Santoso', phone: '+6281234567890' }, studioId: UUID3, startsAt: ISO, durationHours: 2, equipment: [] },
+            },
+          },
+        },
+        responses: {
+          '201': { description: 'Order created (same as POST /orders + customerId).', content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/OrderResponse' }, { type: 'object', properties: { customerId: { type: 'string', format: 'uuid' } } }] }, example: { ...orderResponseExample, customerId: UUID } } } },
+          '400': invalidRequest, '401': unauthenticated, '403': forbidden, '404': notFound, '409': conflict, '422': unprocessable,
+        },
+      },
+    },
     '/rbac/roles': {
       get: {
         tags: ['rbac'],
@@ -892,7 +1154,7 @@ export const openApiV0 = {
         tags: ['docs'],
         summary: 'Swagger UI',
         responses: {
-          '200': { description: 'HTML page.', content: { 'text/html': { schema: { type: 'string' } } } },
+          '200': { description: 'HTML page.', content: { 'text/html': { schema: { type: 'string' }, example: '<html><title>Studio VMS API</title></html>' } } },
         },
       },
     },
@@ -901,7 +1163,7 @@ export const openApiV0 = {
         tags: ['docs'],
         summary: 'OpenAPI document',
         responses: {
-          '200': { description: 'This document.', content: { 'application/json': { schema: { type: 'object' } } } },
+          '200': { description: 'This document.', content: { 'application/json': { schema: { type: 'object' }, example: { openapi: '3.0.3', info: { title: 'Studio VMS API', version: '0.3.0' }, paths: {} } } } },
         },
       },
     },

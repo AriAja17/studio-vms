@@ -354,6 +354,46 @@ test('A4-09 mutating request Origin check (CSRF)', async () => {
   console.log('A4-09 PASS csrf_mismatch=403 allowed_origin=200');
 });
 
+test('A4-11 Set-Cookie attributes; Secure only when NODE_ENV=production (restore env)', async () => {
+  const originalEnv = process.env.NODE_ENV;
+  try {
+    // Non-production: HttpOnly + SameSite=Lax + Path=/ + Max-Age; NO Secure.
+    process.env.NODE_ENV = 'test';
+    fakeAccount.authenticateResult = ACTIVE_USER;
+    const dev = await request('/auth/login', {
+      method: 'POST',
+      body: { email: ACTIVE_USER.email, password: 'secret-pass' },
+    });
+    assert.equal(dev.res.status, 200);
+    const devCookie = dev.setCookie[0];
+    assert.ok(devCookie.startsWith(`${SESSION_COOKIE}=`), 'cookie name vms_session');
+    assert.ok(devCookie.includes('HttpOnly'), 'HttpOnly');
+    assert.ok(devCookie.includes('SameSite=Lax'), 'SameSite=Lax');
+    assert.ok(devCookie.includes('Path=/'), 'Path=/');
+    assert.ok(/Max-Age=\d+/.test(devCookie), 'Max-Age present');
+    assert.ok(devCookie.includes('Max-Age=604800'), 'Max-Age=604800 (7 days)');
+    assert.equal(devCookie.includes('Secure'), false, 'Secure NOT set outside production');
+
+    // Production: Secure added; other attributes unchanged.
+    process.env.NODE_ENV = 'production';
+    const prod = await request('/auth/login', {
+      method: 'POST',
+      body: { email: ACTIVE_USER.email, password: 'secret-pass' },
+    });
+    assert.equal(prod.res.status, 200);
+    const prodCookie = prod.setCookie[0];
+    assert.ok(prodCookie.includes('HttpOnly'), 'HttpOnly (prod)');
+    assert.ok(prodCookie.includes('SameSite=Lax'), 'SameSite=Lax (prod)');
+    assert.ok(prodCookie.includes('Path=/'), 'Path=/ (prod)');
+    assert.ok(prodCookie.includes('Max-Age=604800'), 'Max-Age (prod)');
+    assert.ok(prodCookie.includes('Secure'), 'Secure set when NODE_ENV=production');
+    console.log('A4-11 PASS set_cookie_attributes=true secure_production_only=true env_restored=true');
+  } finally {
+    if (originalEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalEnv;
+  }
+});
+
 test('A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED', async () => {
   // Round-2 finding F4: sessions must not stay valid for non-ACTIVE accounts.
   fakePrisma.addUser(INACTIVE_USER);

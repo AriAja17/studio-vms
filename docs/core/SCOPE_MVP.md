@@ -31,17 +31,21 @@ Acuan: [`STATE.md`](STATE.md) · [`WORKFLOW.md`](WORKFLOW.md) · [`README_VMS_St
 ## Future Plan (di luar MVP)
 
 Multi-studio dalam satu Order · Store Credit ledger · reschedule · refund
-otomatis · gateway asli dan rekonsiliasi · assisted booking · undangan staff ·
-deactivation · reset/setup password · resend verifikasi · MFA · hash-chain
+otomatis · gateway asli dan rekonsiliasi · undangan staff ·
+deactivation · setup password (invitation) · MFA · hash-chain
 audit · notifikasi lanjutan · laporan · operasional (overtime, damage,
 dispute) · hardening produksi.
 
+Selesai (bonus MVP H8, 6 Des 2026): reset password · resend verifikasi ·
+blokir jadwal studio/equipment · assisted booking (dipindah keluar Future Plan).
+
 ## Bonus (berurutan bila ada sisa waktu)
 
-1. Reset password.
-2. Resend verifikasi.
-3. Blokir jadwal studio/equipment.
-4. Assisted booking.
+Semua bonus **selesai** (MVP H8, 6 Des 2026, WF-27); dipindah keluar daftar di atas:
+1. Reset password. ✅ DONE 6 Des 2026
+2. Resend verifikasi. ✅ DONE 6 Des 2026
+3. Blokir jadwal studio/equipment. ✅ DONE 6 Des 2026
+4. Assisted booking. ✅ DONE 6 Des 2026
 
 ## Garis potong
 

@@ -1,7 +1,8 @@
 // A6 (MVP H3) availability service. Pure read-only checks against
 // resource_reservations; no writes. Time rules per WF-22:
 //   - start >= now + 2h (START_TOO_SOON)
-//   - local start minute aligned to studio.startGranularityMinutes
+//   - local total seconds-of-day (incl. seconds + milliseconds) aligned to
+//     studio.startGranularityMinutes * 60; off-boundary seconds/ms rejected
 //   - session [start,end) inside same-day operating hours [opensAt, closesAt)
 //   - studio conflict: active HELD/CONFIRMED STUDIO reservation whose blocked
 //     range [startsAt, endsAt + 2h) overlaps requested [start, end + 2h)
@@ -32,6 +33,7 @@ export type AvailabilityReason =
   | 'INVALID_START_GRANULARITY'
   | 'OUTSIDE_OPERATING_HOURS'
   | 'STUDIO_CONFLICT'
+  | 'STUDIO_BLOCKED'
   | 'EQUIPMENT_UNAVAILABLE';
 
 export interface AvailabilityInput {
@@ -198,6 +200,12 @@ export class AvailabilityService {
     });
     if (studioConflict) reasons.push('STUDIO_CONFLICT');
 
+    // STUDIO_BLOCKED (B3): manager schedule block overlapping requested BLOCKED
+    // range [start, end + 2h) -> STUDIO_BLOCKED.
+    if (await this.studioBlockOverlaps(studioId, reqBlockedStart, reqBlockedEnd)) {
+      reasons.push('STUDIO_BLOCKED');
+    }
+
     // EQUIPMENT stock by overlap [start,end)
     const equipmentAvailability: EquipmentAvailability[] = [];
     if (equipment.length > 0) {
@@ -220,12 +228,16 @@ export class AvailabilityService {
           usedByEquipment.set(r.equipmentId, (usedByEquipment.get(r.equipmentId) ?? 0) + (r.quantity ?? 0));
         }
       }
+      // Equipment blocks (B3): manager schedule blocks reduce stock by `quantity`
+      // for blocks overlapping [start,end).
+      const blockedByEquipment = await this.equipmentBlocksOverlapping(equipmentIds, startsAt, endsAt);
       for (const req of equipment) {
         const total = equipmentById.get(req.equipmentId)?.totalQuantity ?? 0;
         const used = usedByEquipment.get(req.equipmentId) ?? 0;
-        const available = Math.max(0, total - used - req.quantity);
+        const blocked = blockedByEquipment.get(req.equipmentId) ?? 0;
+        const available = Math.max(0, total - used - blocked - req.quantity);
         equipmentAvailability.push({ equipmentId: req.equipmentId, requested: req.quantity, available });
-        if (used + req.quantity > total) reasons.push('EQUIPMENT_UNAVAILABLE');
+        if (used + blocked + req.quantity > total) reasons.push('EQUIPMENT_UNAVAILABLE');
       }
     }
 
@@ -237,6 +249,42 @@ export class AvailabilityService {
       endsAt,
       equipment: equipmentAvailability,
     };
+  }
+
+  // B3: any studio block overlapping [reqBlockedStart, reqBlockedEnd).
+  private async studioBlockOverlaps(studioId: string, reqBlockedStart: number, reqBlockedEnd: number): Promise<boolean> {
+    const studioBlock = (this.prisma as { studioBlock?: { findMany: (args: unknown) => Promise<Array<{ startsAt: Date; endsAt: Date }>> } }).studioBlock;
+    if (!studioBlock || typeof studioBlock.findMany !== 'function') return false;
+    const blocks = await studioBlock.findMany({
+      where: {
+        studioId,
+        startsAt: { lt: new Date(reqBlockedEnd) },
+        endsAt: { gt: new Date(reqBlockedStart) },
+      },
+    });
+    return blocks.some((b) => b.startsAt.getTime() < reqBlockedEnd && b.endsAt.getTime() > reqBlockedStart);
+  }
+
+  // B3: sum quantity of equipment blocks overlapping [startsAt, endsAt) per equipment.
+  private async equipmentBlocksOverlapping(equipmentIds: string[], startsAt: Date, endsAt: Date): Promise<Map<string, number>> {
+    const result = new Map<string, number>();
+    if (equipmentIds.length === 0) return result;
+    const equipmentBlock = (this.prisma as { equipmentBlock?: { findMany: (args: unknown) => Promise<Array<{ equipmentId: string; quantity: number; startsAt: Date; endsAt: Date }>> } }).equipmentBlock;
+    if (!equipmentBlock || typeof equipmentBlock.findMany !== 'function') return result;
+    const blocks = await equipmentBlock.findMany({
+      where: {
+        equipmentId: { in: equipmentIds },
+        startsAt: { lt: endsAt },
+        endsAt: { gt: startsAt },
+      },
+    });
+    for (const b of blocks) {
+      if (!equipmentIds.includes(b.equipmentId)) continue;
+      if (b.startsAt.getTime() < endsAt.getTime() && b.endsAt.getTime() > startsAt.getTime()) {
+        result.set(b.equipmentId, (result.get(b.equipmentId) ?? 0) + (b.quantity ?? 0));
+      }
+    }
+    return result;
   }
 }
 

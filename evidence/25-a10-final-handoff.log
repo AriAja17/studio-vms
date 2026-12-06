@@ -1,0 +1,1232 @@
+# Evidence: MVP H8 final bug sweep + bonuses (B1-B4) + OpenAPI 0.3.0 + handoff
+# Generated: 2026-12-06T04:27:23.636Z
+# One command per line; verbatim output (stdout + stderr); test files run one invocation per file.
+# NOTE a2-email-delivery: Mailpit integration NOT RUN/BLOCKED (no Docker/Mailpit in this environment); recorded verbatim, not counted as PASS.
+
+$ npm run build
+npm notice run studio-vms@0.0.0-spike build
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+[exit 0]
+
+$ npm run typecheck
+npm notice run studio-vms@0.0.0-spike typecheck
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+[exit 0]
+
+$ npm run prisma:validate
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid 🚀
+npm notice run studio-vms@0.0.0-spike prisma:validate
+npm notice run npm run prisma:validate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:validate
+npm notice run prisma validate --schema prisma/schema.prisma
+Environment variables loaded from .env
+[exit 0]
+
+$ node --test apps/api/test/spike.test.mjs
+2026-12-06 11:27:35.320 +07 [14080] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:27:35.325 +07 [14080] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:27:35.325 +07 [14080] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:27:35.407 +07 [9604] LOG:  database system was interrupted; last known up at 2026-12-06 11:24:28 +07
+
+2026-12-06 11:27:35.923 +07 [9604] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:27:35.926 +07 [9604] LOG:  redo starts at 0/9DD311B8
+
+2026-12-06 11:27:35.927 +07 [9604] WARNING:  could not open directory "base/2646026": No such file or directory
+2026-12-06 11:27:35.927 +07 [9604] CONTEXT:  WAL redo at 0/9DD31290 for Database/DROP: dir 1663/2646026
+2026-12-06 11:27:35.927 +07 [9604] WARNING:  some useless files may be left behind in old database directory "base/2646026"
+2026-12-06 11:27:35.927 +07 [9604] CONTEXT:  WAL redo at 0/9DD31290 for Database/DROP: dir 1663/2646026
+
+2026-12-06 11:27:35.932 +07 [9604] LOG:  invalid record length at 0/9DD34948: expected at least 24, got 0
+2026-12-06 11:27:35.932 +07 [9604] LOG:  redo done at 0/9DD34920 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:27:35.945 +07 [15440] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:27:35.961 +07 [15440] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 5 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.006 s, sync=0.004 s, total=0.025 s; sync files=6, longest=0.001 s, average=0.001 s; distance=13 kB, estimate=13 kB; lsn=0/9DD34948, redo lsn=0/9DD34948
+
+2026-12-06 11:27:35.977 +07 [14080] LOG:  database system is ready to accept connections
+
+MIGRATE_DEPLOY_OUTPUT_START
+Prisma schema loaded from apps\api\prisma\schema.prisma
+Datasource "db": PostgreSQL database "vms_spike", schema "public" at "127.0.0.1:55432"
+
+11 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+MIGRATE_DEPLOY_OUTPUT_END
+DATABASE_URL=postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike
+2026-12-06 11:27:38.083 +07 [12844] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.083 +07 [12844] DETAIL:  Key (studio_id, active_blocked_range)=(c6bc48f9-f963-4beb-a872-f89695b1d903, ["2026-12-10 20:30:00+07","2026-12-11 00:30:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(c6bc48f9-f963-4beb-a872-f89695b1d903, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.083 +07 [12844] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-09-01 PASS exclusion_code=23P01 buffer=2h derived_range=true adjacent_boundary=accepted
+✔ DB-09-01 studio exclusion rejects overlap including derived 2h buffer; adjacent boundary allowed (3057.2207ms)
+2026-12-06 11:27:38.268 +07 [16712] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.268 +07 [16712] DETAIL:  Key (studio_id, active_blocked_range)=(e13bba3e-608f-4ba1-bb3f-f543cb22c9d7, ["2026-12-10 17:00:00+07","2026-12-10 20:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(e13bba3e-608f-4ba1-bb3f-f543cb22c9d7, ["2026-12-10 16:00:00+07","2026-12-10 19:00:00+07")).
+2026-12-06 11:27:38.268 +07 [16712] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.329 +07 [13692] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.329 +07 [13692] DETAIL:  Key (studio_id, active_blocked_range)=(ea8ef4d8-62a8-41bb-a53e-d32bd1bc5e5a, ["2026-12-10 17:00:00+07","2026-12-10 20:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(ea8ef4d8-62a8-41bb-a53e-d32bd1bc5e5a, ["2026-12-10 16:00:00+07","2026-12-10 19:00:00+07")).
+2026-12-06 11:27:38.329 +07 [13692] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-09-02 PASS hold_vs_confirmed=exactly_one_winner cross_customer=true
+✔ DB-09-02 hold vs confirmed booking cannot both win across statuses and customers (118.1201ms)
+2026-12-06 11:27:38.432 +07 [17552] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.432 +07 [17552] DETAIL:  Key (studio_id, active_blocked_range)=(13a03b64-843a-4435-a040-63fc7fdcebdc, ["2026-12-10 18:00:00+07","2026-12-10 22:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(13a03b64-843a-4435-a040-63fc7fdcebdc, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.432 +07 [17552] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.489 +07 [10412] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.489 +07 [10412] DETAIL:  Key (studio_id, active_blocked_range)=(91480932-e8ed-458d-a597-555be7294060, ["2026-12-10 18:00:00+07","2026-12-10 22:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(91480932-e8ed-458d-a597-555be7294060, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.489 +07 [10412] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.548 +07 [14196] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.548 +07 [14196] DETAIL:  Key (studio_id, active_blocked_range)=(fd4a9e5c-7d7d-453f-b478-88a94f0e188f, ["2026-12-10 18:00:00+07","2026-12-10 22:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(fd4a9e5c-7d7d-453f-b478-88a94f0e188f, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.548 +07 [14196] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.605 +07 [16684] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.605 +07 [16684] DETAIL:  Key (studio_id, active_blocked_range)=(57db89e8-118d-4aee-a595-4c4edcd089f8, ["2026-12-10 18:00:00+07","2026-12-10 22:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(57db89e8-118d-4aee-a595-4c4edcd089f8, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.605 +07 [16684] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.774 +07 [8812] ERROR:  conflicting key value violates exclusion constraint "resource_reservations_studio_excl"
+2026-12-06 11:27:38.774 +07 [8812] DETAIL:  Key (studio_id, active_blocked_range)=(b6c0a6c4-2adb-4e3d-af46-381ce41959a0, ["2026-12-10 18:00:00+07","2026-12-10 22:00:00+07")) conflicts with existing key (studio_id, active_blocked_range)=(b6c0a6c4-2adb-4e3d-af46-381ce41959a0, ["2026-12-10 17:00:00+07","2026-12-10 21:00:00+07")).
+2026-12-06 11:27:38.774 +07 [8812] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-09-03 PASS rounds=5 winners_per_round=1 rejection_code=23P01
+✔ DB-09-03 concurrent customers for one studio produce exactly one winner (398.7533ms)
+DB-09-04 PASS quantity_2_accepted overlap_quantity_1_rejected concurrent_oversell=0
+✔ DB-09-04 pool quantity 2 accepts a quantity-2 booking and rejects an overlapping quantity-1 booking (126.3531ms)
+DB-09-05 PASS inactive_status_no_conflict statuses=CANCELLED,EXPIRED
+✔ DB-09-05 inactive reservations do not conflict with an active overlap (5.7002ms)
+DB-09-06 PASS ordered_row_lock multi_equipment=2 deadlock=0 oversell=0
+✔ DB-09-06 ordered row lock across two equipment rows avoids deadlock and oversell (14.12ms)
+DB-09-07 PASS concurrent_quantity_total_never_exceeds_pool rounds=5
+✔ DB-09-07 concurrent quantity requests cannot exceed the pool total (16.374ms)
+2026-12-06 11:27:38.947 +07 [4508] ERROR:  new row for relation "resource_reservations" violates check constraint "resource_reservations_resource_identity"
+2026-12-06 11:27:38.947 +07 [4508] DETAIL:  Failing row contains (d4e2aa79-1a34-41c9-ae54-0e1e2ef05c60, EQUIPMENT, null, cc6b4dcc-275b-44d8-a634-24f5f24c3e07, d25f67db-61e2-49bb-bc23-8d8f98e86d49, null, null, null, CONFIRMED, 2026-12-10 17:00:00+07, 2026-12-10 19:00:00+07, 2026-12-06 11:27:38.938815+07, 2026-12-10 19:00:00+07, 0, ["2026-12-10 17:00:00+07","2026-12-10 19:00:00+07")).
+2026-12-06 11:27:38.947 +07 [4508] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:38.955 +07 [13484] ERROR:  new row for relation "resource_reservations" violates check constraint "resource_reservations_resource_identity"
+2026-12-06 11:27:38.955 +07 [13484] DETAIL:  Failing row contains (62fdc245-6672-4cfb-a89a-63e7b78cc960, EQUIPMENT, null, cc6b4dcc-275b-44d8-a634-24f5f24c3e07, bce2c029-ce78-4192-91ca-28a62cc0ec96, null, null, null, CONFIRMED, 2026-12-10 17:00:00+07, 2026-12-10 19:00:00+07, 2026-12-06 11:27:38.948089+07, 2026-12-10 19:00:00+07, -1, ["2026-12-10 17:00:00+07","2026-12-10 19:00:00+07")).
+2026-12-06 11:27:38.955 +07 [13484] STATEMENT:  INSERT INTO resource_reservations
+	       (resource_type, studio_id, equipment_id, customer_id, status,
+	        starts_at, ends_at, quantity)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-09-08 PASS quantity_zero_rejected quantity_negative_rejected code=23514
+✔ DB-09-08 zero and negative quantity are rejected by the database (17.9847ms)
+2026-12-06 11:27:40.722 +07 [19112] FATAL:  database "vms_spike_upgrade" does not exist
+2026-12-06 11:27:40.802 +07 [11712] FATAL:  database "vms_spike_upgrade" does not exist
+
+DB-MIG-01 PASS fresh=deployed upgrade=deployed legacy_checksum_stable=true follow_up_applied=true data_preserved=true
+2026-12-06 11:27:43.819 +07 [15440] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:27:43.852 +07 [15440] LOG:  checkpoint complete: fast force wait: wrote 20 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.011 s, sync=0.011 s, total=0.033 s; sync files=18, longest=0.002 s, average=0.001 s; distance=5611 kB, estimate=5611 kB; lsn=0/9E2AF6D8, redo lsn=0/9E2AF680
+
+✔ DB-MIG-01 real fresh and upgrade deploy preserve legacy checksum and apply follow-up (4959.0909ms)
+DB-10-01 PASS gateway_only=accepted
+✔ DB-10-01 valid gateway-only allocation is accepted (5.2789ms)
+2026-12-06 11:27:43.931 +07 [19096] ERROR:  new row for relation "payment_allocations" violates check constraint "payment_allocations_source_xor"
+2026-12-06 11:27:43.931 +07 [19096] DETAIL:  Failing row contains (7cd0163a-29b4-435b-844d-e8bee0b3a26c, f6496c4d-8605-437f-8920-b16f0caecb89, DP, fc9fd334-95ba-4bca-9e8b-f7d3ac522a62, GATEWAY_TRANSACTION, null, null, 100000, 1250, 2026-12-06 11:27:43.921655+07).
+2026-12-06 11:27:43.931 +07 [19096] STATEMENT:  INSERT INTO payment_allocations
+	       (pool_id, allocation_stage, child_booking_id, source_type,
+	        gateway_transaction_id, store_credit_application_id,
+	        principal_amount, fee_share)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-10-02 PASS no_source=rejected code=23514
+✔ DB-10-02 allocation without any source is rejected by CHECK (11.2689ms)
+2026-12-06 11:27:43.941 +07 [17548] ERROR:  new row for relation "payment_allocations" violates check constraint "payment_allocations_source_xor"
+2026-12-06 11:27:43.941 +07 [17548] DETAIL:  Failing row contains (b5499a6b-85c1-4df8-9f74-7bde5c39537f, 6cf2f771-e105-4399-bf2e-766e8b8bbd4e, DP, 0adee0eb-b92a-4736-ba3f-0f4ae7fae0f7, GATEWAY_TRANSACTION, d944a3c6-6640-4cd9-99be-a8d45ad1ceed, 0424f643-1bf8-4bff-b140-c1466f44e20b, 100000, 1250, 2026-12-06 11:27:43.933097+07).
+2026-12-06 11:27:43.941 +07 [17548] STATEMENT:  INSERT INTO payment_allocations
+	       (pool_id, allocation_stage, child_booking_id, source_type,
+	        gateway_transaction_id, store_credit_application_id,
+	        principal_amount, fee_share)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:44.000 +07 [18616] ERROR:  new row for relation "payment_allocations" violates check constraint "payment_allocations_source_xor"
+2026-12-06 11:27:44.000 +07 [18616] DETAIL:  Failing row contains (cd6521fe-18cb-49ed-aafd-89e2dc95be1f, 110c1189-bfa7-4d8b-b068-99e0dbbeee2a, DP, 36ef183c-0d40-4f89-9f91-1554c1fba3b1, STORE_CREDIT_APPLICATION, 7938df8e-2de7-4ab2-9512-9f969790007d, f0c4a777-274c-4251-aac6-f9771e713821, 100000, 1250, 2026-12-06 11:27:43.992246+07).
+2026-12-06 11:27:44.000 +07 [18616] STATEMENT:  INSERT INTO payment_allocations
+	       (pool_id, allocation_stage, child_booking_id, source_type,
+	        gateway_transaction_id, store_credit_application_id,
+	        principal_amount, fee_share)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-10-03 PASS both_sources=rejected code=23514
+✔ DB-10-03 allocation with both sources is rejected by CHECK (68.5668ms)
+2026-12-06 11:27:44.055 +07 [13616] ERROR:  new row for relation "payment_allocations" violates check constraint "payment_allocations_source_xor"
+2026-12-06 11:27:44.055 +07 [13616] DETAIL:  Failing row contains (b5851ece-e5fd-4d64-861f-065e9de4de38, 6f140e3e-08a1-4ce0-9745-b18f890a34e1, DP, 2a6792d9-ccee-4d42-a1c3-a373baf475f9, GATEWAY_TRANSACTION, null, ec8a2e02-c52a-478d-96f1-0594029cbe73, 100000, 1250, 2026-12-06 11:27:44.047991+07).
+2026-12-06 11:27:44.055 +07 [13616] STATEMENT:  INSERT INTO payment_allocations
+	       (pool_id, allocation_stage, child_booking_id, source_type,
+	        gateway_transaction_id, store_credit_application_id,
+	        principal_amount, fee_share)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+2026-12-06 11:27:44.107 +07 [19408] ERROR:  new row for relation "payment_allocations" violates check constraint "payment_allocations_source_xor"
+2026-12-06 11:27:44.107 +07 [19408] DETAIL:  Failing row contains (9d3ddd94-9dfc-457f-907e-43adeb745373, 13dea8e9-a04f-46d6-874d-8d6770fb3e8b, DP, 10200f46-3102-4342-8c92-9381e7dcdcc6, STORE_CREDIT_APPLICATION, d2be12b9-1a22-4561-9ee7-573ea0fb99dd, null, 100000, 1250, 2026-12-06 11:27:44.098808+07).
+2026-12-06 11:27:44.107 +07 [19408] STATEMENT:  INSERT INTO payment_allocations
+	       (pool_id, allocation_stage, child_booking_id, source_type,
+	        gateway_transaction_id, store_credit_application_id,
+	        principal_amount, fee_share)
+	     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+
+DB-10-04 PASS store_credit_only=accepted mismatched_source=rejected code=23514
+✔ DB-10-04 valid store-credit and mismatched source scenarios (107.0284ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9246.3203
+[exit 0]
+
+$ node --test apps/api/test/a1-foundation.test.mjs
+2026-12-06 11:27:44.690 +07 [16200] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:27:44.695 +07 [16200] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:27:44.696 +07 [16200] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:27:44.786 +07 [12736] LOG:  database system was interrupted; last known up at 2026-12-06 11:27:43 +07
+
+2026-12-06 11:27:45.409 +07 [12736] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:27:45.413 +07 [12736] LOG:  redo starts at 0/9E2AF680
+
+2026-12-06 11:27:45.414 +07 [12736] WARNING:  could not open directory "base/2654218": No such file or directory
+2026-12-06 11:27:45.414 +07 [12736] CONTEXT:  WAL redo at 0/9E2AF758 for Database/DROP: dir 1663/2654218
+2026-12-06 11:27:45.414 +07 [12736] WARNING:  some useless files may be left behind in old database directory "base/2654218"
+2026-12-06 11:27:45.414 +07 [12736] CONTEXT:  WAL redo at 0/9E2AF758 for Database/DROP: dir 1663/2654218
+
+2026-12-06 11:27:45.418 +07 [12736] LOG:  invalid record length at 0/9E2B2D98: expected at least 24, got 0
+2026-12-06 11:27:45.418 +07 [12736] LOG:  redo done at 0/9E2B2D70 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:27:45.432 +07 [13652] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:27:45.449 +07 [13652] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 5 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.007 s, sync=0.004 s, total=0.026 s; sync files=6, longest=0.001 s, average=0.001 s; distance=13 kB, estimate=13 kB; lsn=0/9E2B2D98, redo lsn=0/9E2B2D98
+
+2026-12-06 11:27:45.480 +07 [16200] LOG:  database system is ready to accept connections
+
+2026-12-06 11:27:48.771 +07 [16888] ERROR:  new row for relation "studios" violates check constraint "studios_start_granularity_minutes_check"
+2026-12-06 11:27:48.771 +07 [16888] DETAIL:  Failing row contains (558a4815-af24-4a09-acd7-34826ba82ec1, Bad, null, null, ACTIVE, 7, 2026-12-06 11:27:48.761114+07).
+2026-12-06 11:27:48.771 +07 [16888] STATEMENT:  INSERT INTO studios (id, name, status, start_granularity_minutes)
+	         VALUES ($1,'Bad','ACTIVE',7)
+
+A1-01 PASS fresh_deploy tables=11 fk_chain=ok check=23514
+2026-12-06 11:27:48.841 +07 [13652] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:27:48.856 +07 [13652] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.004 s, total=0.016 s; sync files=4, longest=0.002 s, average=0.001 s; distance=5870 kB, estimate=5870 kB; lsn=0/9E86E6F0, redo lsn=0/9E86E698
+
+✔ A1-01 fresh deploy creates the minimum core tables and a usable FK chain (4374.3783ms)
+A1-02 PASS upgrade=applied prior_checksums_stable=true legacy_rows_preserved=true
+2026-12-06 11:27:54.024 +07 [13652] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:27:54.041 +07 [13652] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.006 s, sync=0.004 s, total=0.018 s; sync files=4, longest=0.002 s, average=0.001 s; distance=5866 kB, estimate=5869 kB; lsn=0/9EE28F28, redo lsn=0/9EE28ED0
+
+✔ A1-02 additive deploy upgrades the current migrations without checksum change (5176.9578ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9899.0369
+[exit 0]
+
+$ node --test apps/api/test/a2-account.test.mjs
+2026-12-06 11:27:54.820 +07 [16688] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:27:54.825 +07 [16688] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:27:54.825 +07 [16688] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:27:54.917 +07 [10324] LOG:  database system was interrupted; last known up at 2026-12-06 11:27:54 +07
+
+2026-12-06 11:27:55.546 +07 [10324] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:27:55.550 +07 [10324] LOG:  redo starts at 0/9EE28ED0
+
+2026-12-06 11:27:55.551 +07 [10324] WARNING:  could not open directory "base/2663495": No such file or directory
+2026-12-06 11:27:55.551 +07 [10324] CONTEXT:  WAL redo at 0/9EE28FA8 for Database/DROP: dir 1663/2663495
+2026-12-06 11:27:55.551 +07 [10324] WARNING:  some useless files may be left behind in old database directory "base/2663495"
+2026-12-06 11:27:55.551 +07 [10324] CONTEXT:  WAL redo at 0/9EE28FA8 for Database/DROP: dir 1663/2663495
+
+2026-12-06 11:27:55.552 +07 [10324] LOG:  invalid record length at 0/9EE29038: expected at least 24, got 0
+2026-12-06 11:27:55.552 +07 [10324] LOG:  redo done at 0/9EE28FD0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:27:55.567 +07 [12900] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:27:55.585 +07 [12900] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.005 s, total=0.028 s; sync files=2, longest=0.004 s, average=0.003 s; distance=0 kB, estimate=0 kB; lsn=0/9EE29038, redo lsn=0/9EE29038
+
+2026-12-06 11:27:55.629 +07 [16688] LOG:  database system is ready to accept connections
+
+A2_MIGRATE_DEPLOY: deploy ok
+A2-01 PASS hash_only=true expiry_24h=true single_use=true wf16_active_transition=true atomic_consume=true safe_result=true
+✔ A2-01 registration stores only hashes and verification is single-use (WF-16) (4590.7719ms)
+A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true
+✔ A2-02 assisted find-or-create is service-only and password setup is single-use (178.8839ms)
+A2-03 PASS concurrent_winners=1 used_once=true safe_result=true
+✔ A2-03 concurrent password reset consumption yields exactly one winner (288.6252ms)
+A2-04 PASS expired_rejected=true invalid_rejected=true enumeration_safe=true input_guard=true safe_result=true
+✔ A2-04 expired tokens and unknown emails stay safe and enumeration-free (70.9221ms)
+A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true
+✔ A2-05 safe result shapes never expose raw tokens or hashes (63.5593ms)
+A2-06 PASS delivery_boundary=true intended_purpose=true
+A2-07 PASS unconfigured_delivery_fail_closed=true no_silent_noop=true
+✔ A2-06 delivery boundary receives intended internal token data (62.8657ms)
+✔ A2-07 unconfigured delivery is fail-closed (no silent noop) (0.6156ms)
+A2-08 PASS register_blocked=true assisted_blocked=true reset_blocked=true no_partial_side_effects=true
+✔ A2-08 register/assisted/reset fail closed before side effects when delivery unconfigured (8.1084ms)
+A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true
+✔ A2-09 explicit delivery adapters: Fake works; Noop is opt-in non-delivering (111.0066ms)
+A2-10 PASS reset_enumeration_safe_on_delivery_failure=true identical_shape=true sanitized_signal=true unrelated_not_swallowed=true
+✔ A2-10 password reset stays enumeration-safe when delivery fails for known account (11.5737ms)
+A2-11 PASS non_pending_not_activated=true status_not_overwritten=true token_not_burned=true
+✔ A2-11 non-pending account cannot be activated by verification token (WF-16) (59.8765ms)
+A2-12 PASS already_active_not_overwritten=true timestamp_preserved=true token_not_burned=true
+✔ A2-12 already-active account is not reactivated/overwritten by a valid token (WF-16) (62.6791ms)
+A2-13 PASS concurrent_winner=1 active_state_consistent=true token_used_once=true
+✔ A2-13 concurrent verification yields exactly one winner and consistent ACTIVE state (WF-16) (59.834ms)
+A2-14 PASS no_unrelated_mutation=true no_new_tokens=true
+✔ A2-14 verification does not mutate unrelated fields or create side effects (WF-16) (59.562ms)
+A2-15 PASS authenticate_eligibility=true pending_null=true unknown_null=true wrong_password_null=true
+✔ A2-15 authenticate eligibility guards: only eligible ACTIVE+verified accounts authenticate (203.0769ms)
+2026-12-06 11:28:00.583 +07 [12900] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:00.606 +07 [12900] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.006 s, sync=0.005 s, total=0.024 s; sync files=4, longest=0.002 s, average=0.002 s; distance=6185 kB, estimate=6185 kB; lsn=0/9F4335D0, redo lsn=0/9F433578
+
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6425.904
+[exit 0]
+
+$ node --test apps/api/test/a2-email-delivery.test.mjs
+✖ A2-B2 Mailpit integration BLOCKED (Mailpit not reachable) (1.0272ms)
+A2-B2-05 PASS connection_failure_reports_delivery_failed=true
+✔ A2-B2-05 SMTP connection failure is handled without false delivery success (51.2628ms)
+A2-B2-06 PASS transient_retry_bounded_to_3=true
+✔ A2-B2-06 transient failure retry is bounded to three attempts (95.5476ms)
+A2-B2-07 PASS permanent_rejection_not_retried=true
+A2-B2-08 PASS noop_explicit_opt_in=true missing_delivery_fail_closed=true
+A2-B2-09 PASS config_validation_fail_closed=true mailpit_defaults=true
+A2-B2-10 PASS token_as_code=true no_fabricated_url=true expiry_present=true
+A2-B2-11 PASS max_attempts_hard_max_3=true no_silent_clamp=true
+A2-B2-12 PASS smtp_secure_strict=true invalid_fails_closed=true
+✔ A2-B2-07 permanent SMTP recipient rejection is not retried indefinitely (9.9547ms)
+✔ A2-B2-08 explicit Noop remains opt-in only and missing delivery fails closed (0.7971ms)
+✔ A2-B2-09 SMTP config validation fails closed (no silent fallback) (2.2872ms)
+✔ A2-B2-10 email content contains token as code (no fabricated URL) and expiry info (0.485ms)
+✔ A2-B2-11 maxAttempts hard maximum is 3 (no silent clamp) (0.7207ms)
+✔ A2-B2-12 SMTP_SECURE env parsing is strict and fail-closed (0.7072ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 395.5956
+
+✖ failing tests:
+
+test at apps\api\test\a2-email-delivery.test.mjs:139:3
+✖ A2-B2 Mailpit integration BLOCKED (Mailpit not reachable) (1.0272ms)
+  Error: BLOCKED: Mailpit API not reachable at http://127.0.0.1:8025. Start Mailpit (docker compose -f docker-compose.mailpit.yml up -d) then rerun. Integration tests must not be counted as PASS when Mailpit is unavailable.
+      at TestContext.<anonymous> (file:///C:/Users/Ari/Documents/Personal%20Folder/Project%20Ari/Protoype/Website/studio-vms/apps/api/test/a2-email-delivery.test.mjs:140:11)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.start (node:internal/test_runner/test:1242:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+[exit 1]
+
+$ node --test apps/api/test/a2-b3-register-http.test.mjs
+B3-INC-03 PASS success=202 generic_body=true delegates=true no_userid_no_status=true
+✔ B3-INC-03 register success returns generic 202 response and delegates to AccountService (267.9485ms)
+B3-INC-03 PASS invalid_requests_rejected=true phone_mandatory=true service_not_called=true
+✔ B3-INC-03 rejects missing/invalid fields without calling service (phone mandatory) (141.0256ms)
+B3-INC-03 PASS unknown_fields_rejected=true
+✔ B3-INC-03 rejects unknown fields and does not forward them (4.0343ms)
+B3-INC-03 PASS duplicate_status_202=true duplicate_body_identical=true no_enumeration_oracle=true
+✔ B3-INC-03 duplicate email returns identical generic 202 response (enumeration-safe) (9.5967ms)
+B3-INC-03 PASS non_email_p2002_not_suppressed=true
+✔ B3-INC-03 non-email P2002 is not silently suppressed as duplicate (15.5052ms)
+B3-INC-03 PASS delivery_failure_generic_202=true no_oracle=true sanitized_signal=true
+✔ B3-INC-03 SMTP send failure returns generic 202 (no oracle) with sanitized operational signal (15.7768ms)
+B3-INC-03 PASS delivery_not_configured_fail_closed=true no_internal_leak=true
+B3-INC-03 PASS dto_phone_mandatory=true no_new_password_policy=true
+✔ B3-INC-03 TOKEN_DELIVERY_NOT_CONFIGURED remains fail-closed (not oracle) and does not leak internals (2.4851ms)
+✔ B3-INC-03 DTO validation enforces mandatory phone and basic shape only (no new password policy) (0.3946ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1492.6696
+[exit 0]
+
+$ node --test apps/api/test/a3-rbac.test.mjs
+2026-12-06 11:28:03.356 +07 [13424] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:03.361 +07 [13424] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:03.361 +07 [13424] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:03.450 +07 [5168] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:00 +07
+
+2026-12-06 11:28:04.060 +07 [5168] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:04.064 +07 [5168] LOG:  redo starts at 0/9F433578
+
+2026-12-06 11:28:04.065 +07 [5168] WARNING:  could not open directory "base/2670592": No such file or directory
+2026-12-06 11:28:04.065 +07 [5168] CONTEXT:  WAL redo at 0/9F433650 for Database/DROP: dir 1663/2670592
+2026-12-06 11:28:04.065 +07 [5168] WARNING:  some useless files may be left behind in old database directory "base/2670592"
+2026-12-06 11:28:04.065 +07 [5168] CONTEXT:  WAL redo at 0/9F433650 for Database/DROP: dir 1663/2670592
+
+2026-12-06 11:28:04.066 +07 [5168] LOG:  invalid record length at 0/9F4336E0: expected at least 24, got 0
+2026-12-06 11:28:04.066 +07 [5168] LOG:  redo done at 0/9F433678 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:04.080 +07 [15616] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:04.094 +07 [15616] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.003 s, total=0.025 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/9F4336E0, redo lsn=0/9F4336E0
+
+2026-12-06 11:28:04.107 +07 [13424] LOG:  database system is ready to accept connections
+
+A3_SEED roles=4 permissions=63 grants=0
+✔ A3-01 idempotent seed without invented grants (4364.7466ms)
+✔ A3-02 multiple roles produce additive permissions, no deny override (37.9137ms)
+✔ A3-03 no direct User-to-Permission assignment path (2.7124ms)
+✔ A3-04 restricted delegation denial (54.7554ms)
+✔ A3-05 last-admin protection is a dry-run policy (115.4836ms)
+✔ A3-06 immediate effective-permission reflection after DB changes (31.12ms)
+✔ A3-07 no controller or HTTP route added (0.8202ms)
+✔ A3-08 critical mutations fail closed (5.6599ms)
+✔ A3-09 archived roles and revoked assignments yield no effective permissions (25.153ms)
+2026-12-06 11:28:07.939 +07 [15616] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:07.953 +07 [15616] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.014 s; sync files=4, longest=0.002 s, average=0.001 s; distance=6213 kB, estimate=6213 kB; lsn=0/9FA44BE0, redo lsn=0/9FA44B88
+
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5122.9568
+[exit 0]
+
+$ node --test apps/api/test/a3a-audit.test.mjs
+2026-12-06 11:28:08.738 +07 [14940] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:08.743 +07 [14940] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:08.744 +07 [14940] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:08.923 +07 [14180] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:07 +07
+
+2026-12-06 11:28:09.506 +07 [14180] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:09.509 +07 [14180] LOG:  redo starts at 0/9FA44B88
+
+2026-12-06 11:28:09.510 +07 [14180] WARNING:  could not open directory "base/2678784": No such file or directory
+2026-12-06 11:28:09.510 +07 [14180] CONTEXT:  WAL redo at 0/9FA44C60 for Database/DROP: dir 1663/2678784
+2026-12-06 11:28:09.510 +07 [14180] WARNING:  some useless files may be left behind in old database directory "base/2678784"
+2026-12-06 11:28:09.510 +07 [14180] CONTEXT:  WAL redo at 0/9FA44C60 for Database/DROP: dir 1663/2678784
+
+2026-12-06 11:28:09.511 +07 [14180] LOG:  invalid record length at 0/9FA44CF0: expected at least 24, got 0
+2026-12-06 11:28:09.511 +07 [14180] LOG:  redo done at 0/9FA44C88 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:09.526 +07 [15500] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:09.538 +07 [15500] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.002 s, total=0.023 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/9FA44CF0, redo lsn=0/9FA44CF0
+
+2026-12-06 11:28:09.553 +07 [14940] LOG:  database system is ready to accept connections
+
+A3A_SEED roles=4 permissions=63 grants=0
+✔ A3A-01 fresh deploy creates the audit table, columns, index and all on-disk migrations (4523.1354ms)
+✔ A3A-02 zero initial role-permission grants remain intact (3.3988ms)
+2026-12-06 11:28:18.213 +07 [15500] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:18.633 +07 [15500] LOG:  checkpoint complete: fast force wait: wrote 1108 buffers (6.8%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.154 s, sync=0.255 s, total=0.421 s; sync files=419, longest=0.003 s, average=0.001 s; distance=12122 kB, estimate=12122 kB; lsn=0/A061B5A0, redo lsn=0/A061B548
+
+✔ A3A-03 upgrade deploy preserves prior migration checksums (5748.2486ms)
+✔ A3A-04 successful audit append stores all required fields (25.7241ms)
+✔ A3A-05 exact correlation ID persistence (17.5821ms)
+2026-12-06 11:28:18.837 +07 [18204] ERROR:  AUDIT_IMMUTABLE: audit_log_entries is append-only
+2026-12-06 11:28:18.837 +07 [18204] CONTEXT:  PL/pgSQL function audit_log_entries_reject_mutation() line 3 at RAISE
+2026-12-06 11:28:18.837 +07 [18204] STATEMENT:  UPDATE audit_log_entries SET action = 'CHANGED' WHERE id = $1::uuid
+
+2026-12-06 11:28:18.845 +07 [18204] ERROR:  AUDIT_IMMUTABLE: audit_log_entries is append-only
+2026-12-06 11:28:18.845 +07 [18204] CONTEXT:  PL/pgSQL function audit_log_entries_reject_mutation() line 3 at RAISE
+2026-12-06 11:28:18.845 +07 [18204] STATEMENT:  DELETE FROM audit_log_entries WHERE id = $1::uuid
+
+✔ A3A-06 UPDATE and DELETE are rejected by the append-only trigger (32.7001ms)
+✔ A3A-07 redaction prevents secret and token persistence (4.9226ms)
+2026-12-06 11:28:18.915 +07 [18204] ERROR:  new row for relation "audit_log_entries" violates check constraint "audit_log_entries_correlation_id_check"
+2026-12-06 11:28:18.915 +07 [18204] DETAIL:  Failing row contains (fbdea43d-5339-4c60-8ee8-91a48ff931ae, 2026-12-06 11:28:18.914+07, USER, 1a356855-2fb9-4cde-8da9-11ef0e050d0a, RBAC_ROLE_ASSIGNED, USER, ebab988a-5f39-49c1-812a-6a24412547ea, {"before":{},"after":{"userId":"ebab988a-5f39-49c1-812a-6a244125..., , null, null).
+2026-12-06 11:28:18.915 +07 [18204] STATEMENT:  INSERT INTO "public"."audit_log_entries" ("id","occurred_at","actor_type","actor_id","action","target_type","target_id","before_after_summary_redacted","correlation_id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING "public"."audit_log_entries"."id"
+
+✔ A3A-08 audit failure after an executed assignment rolls back that assignment (70.6528ms)
+2026-12-06 11:28:18.974 +07 [18204] ERROR:  new row for relation "audit_log_entries" violates check constraint "audit_log_entries_correlation_id_check"
+2026-12-06 11:28:18.974 +07 [18204] DETAIL:  Failing row contains (b51678c7-1352-4ec1-a2a3-7deda9e09db8, 2026-12-06 11:28:18.972+07, USER, 58dac323-240a-4923-a8d7-d892765edb20, RBAC_ROLE_PERMISSIONS_REPLACED, ROLE, 635d8376-1cf9-4579-adbc-c5ae0060aa5e, {"before":{"permissionCodes":["role:read"]},"after":{"permission..., , null, null).
+2026-12-06 11:28:18.974 +07 [18204] STATEMENT:  INSERT INTO "public"."audit_log_entries" ("id","occurred_at","actor_type","actor_id","action","target_type","target_id","before_after_summary_redacted","correlation_id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING "public"."audit_log_entries"."id"
+
+✔ A3A-09 audit failure after an executed permission replacement rolls back the grants (56.4115ms)
+✔ A3A-10 successful assignRole and revokeRole write exactly one audit row each (70.956ms)
+✔ A3A-11 restricted delegation and last-admin checks remain intact (91.2745ms)
+✔ A3A-12 account lifecycle mutations remain fail-closed (2.5424ms)
+✔ A3A-13 successful replaceRolePermissions writes exactly one audit row (32.2826ms)
+✔ A3A-14 combined last-admin permission removal is denied as one projected state (3161.3682ms)
+✔ A3A-15 concurrent revocations cannot leave the system without an administrator (3286.8455ms)
+✔ A3A-16 revokeRole rejects a missing target user without an audit event (20.0777ms)
+✔ A3A-17 revokeRole rejects a missing role assignment without an audit event (28.929ms)
+✔ A3A-18 revokeRole rejects an already-revoked assignment without an audit event (20.5709ms)
+2026-12-06 11:28:25.733 +07 [18204] ERROR:  new row for relation "audit_log_entries" violates check constraint "audit_log_entries_correlation_id_check"
+2026-12-06 11:28:25.733 +07 [18204] DETAIL:  Failing row contains (50180817-5048-42ae-a259-c88f1c6c2458, 2026-12-06 11:28:25.732+07, USER, e0444f87-de5a-428a-83f9-677a8b029962, RBAC_ROLE_REVOKED, USER, ad7ff25e-b0b8-48c2-a763-2a7062799851, {"before":{"userId":"ad7ff25e-b0b8-48c2-a763-2a7062799851","role..., , null, null).
+2026-12-06 11:28:25.733 +07 [18204] STATEMENT:  INSERT INTO "public"."audit_log_entries" ("id","occurred_at","actor_type","actor_id","action","target_type","target_id","before_after_summary_redacted","correlation_id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING "public"."audit_log_entries"."id"
+
+✔ A3A-19 audit failure after an executed revocation rolls back that revocation (41.4621ms)
+✔ A3A-20 strict metadata redaction keeps only typed safe values (3.1549ms)
+2026-12-06 11:28:25.800 +07 [15500] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:26.503 +07 [15500] LOG:  checkpoint complete: fast force wait: wrote 2245 buffers (13.7%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.302 s, sync=0.389 s, total=0.704 s; sync files=834, longest=0.006 s, average=0.001 s; distance=12430 kB, estimate=12430 kB; lsn=0/A123EE08, redo lsn=0/A123EDB0
+
+2026-12-06 11:28:27.143 +07 [15500] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:27.157 +07 [15500] LOG:  checkpoint complete: fast force wait: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.003 s, total=0.015 s; sync files=3, longest=0.002 s, average=0.001 s; distance=9 kB, estimate=11188 kB; lsn=0/A1241260, redo lsn=0/A1241208
+
+2026-12-06 11:28:27.307 +07 [15500] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:27.320 +07 [15500] LOG:  checkpoint complete: fast force wait: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.003 s, total=0.013 s; sync files=2, longest=0.002 s, average=0.002 s; distance=6 kB, estimate=10069 kB; lsn=0/A1242B80, redo lsn=0/A1242B28
+
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19297.3757
+[exit 0]
+
+$ node --test apps/api/test/a4-auth-session.test.mjs
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (266.2967ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (9.0083ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (17.0184ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (15.0737ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (14.3569ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (21.0604ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (27.3955ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (48.0665ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (6.2462ms)
+A4-11 PASS set_cookie_attributes=true secure_production_only=true env_restored=true
+✔ A4-11 Set-Cookie attributes; Secure only when NODE_ENV=production (restore env) (8.0504ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (3.0483ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1558.9804
+[exit 0]
+
+$ node --test apps/api/test/a5-catalog-http.test.mjs
+A5-01 PASS anonymous_active_only=true
+✔ A5-01 GET /studios anonymous returns only active (listActive; inactive never returned) (248.9991ms)
+A5-02 PASS anonymous_status_all=401
+✔ A5-02 GET /studios anonymous ?status=all -> 401 (session required); listAll not called (5.8885ms)
+A5-02b PASS status_all_with_permission=listAll
+✔ A5-02b GET /studios ?status=all with session + studio:read -> listAll (4.3236ms)
+A5-02c PASS status_all_without_permission=403
+✔ A5-02c GET /studios ?status=all with session but without studio:read -> 403 (8.3361ms)
+A5-03 PASS create_no_cookie=401
+✔ A5-03 POST /studios without cookie -> 401 UNAUTHENTICATED (34.4255ms)
+A5-04 PASS create_without_permission=403
+✔ A5-04 POST /studios with session but without studio:create -> 403 FORBIDDEN (17.1422ms)
+A5-05 PASS create=201 hourlyRate_bigint=true
+✔ A5-05 POST /studios with studio:create -> 201; service receives parsed input (hourlyRate BigInt) (7.2802ms)
+A5-05b PASS numeric_string_rate_to_bigint=true
+✔ A5-05b POST /studios accepts numeric-string hourlyRate, converts to BigInt (5.5024ms)
+A5-06 PASS empty_name=400 service_not_called=true
+✔ A5-06 POST /studios invalid body (empty name) -> 400 INVALID_REQUEST; service not called (3.782ms)
+A5-07 PASS day7=400 opens_at_gte_closes_at=400
+✔ A5-07 POST /studios invalid hours (day 7; opensAt >= closesAt) -> 400 (30.4702ms)
+A5-08 PASS unknown_property=400
+✔ A5-08 POST /studios unknown property -> 400 (5.3256ms)
+A5-09 PASS patch_missing=404
+✔ A5-09 PATCH /studios/:id missing -> 404 NOT_FOUND (4.6062ms)
+A5-10 PASS delete_studio=204 deactivate_called=true
+✔ A5-10 DELETE /studios/:id with studio:update -> 204; deactivate called (3.5816ms)
+A5-11 PASS equipment_perm=403 create=201 qty0=400 rate-1=400
+✔ A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; invalid (qty 0, rate -1) -> 400 (57.9732ms)
+A5-11b PASS equipment_active_only=true status_all_guarded=true
+✔ A5-11b GET /equipment anonymous active-only; ?status=all requires equipment:read (30.7958ms)
+A5-12 PASS delete_equipment=204
+✔ A5-12 DELETE /equipment/:id -> 204 (hard delete; equipment:manage) (2.0818ms)
+A5-13 PASS csrf_origin_mismatch=403
+✔ A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (28.3433ms)
+A5-H8-01 PASS studio_detail_active=200 inactive_anonymous=404
+✔ A5-H8-01 GET /studios/:id anonymous: active 200, inactive 404 (17.3438ms)
+A5-H8-02 PASS equipment_detail_active=200 inactive_anonymous=404
+✔ A5-H8-02 GET /equipment/:id anonymous: active 200, inactive 404 (30.7773ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1568.7612
+[exit 0]
+
+$ node --test apps/api/test/a5-seed.test.mjs
+2026-12-06 11:28:31.332 +07 [9008] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:31.337 +07 [9008] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:31.337 +07 [9008] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:31.425 +07 [17272] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:27 +07
+
+2026-12-06 11:28:32.023 +07 [17272] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:32.027 +07 [17272] LOG:  redo starts at 0/A1242B28
+
+2026-12-06 11:28:32.029 +07 [17272] WARNING:  could not open directory "base/2690681": No such file or directory
+2026-12-06 11:28:32.029 +07 [17272] CONTEXT:  WAL redo at 0/A1242C00 for Database/DROP: dir 1663/2690681
+2026-12-06 11:28:32.029 +07 [17272] WARNING:  some useless files may be left behind in old database directory "base/2690681"
+2026-12-06 11:28:32.029 +07 [17272] CONTEXT:  WAL redo at 0/A1242C00 for Database/DROP: dir 1663/2690681
+
+2026-12-06 11:28:32.030 +07 [17272] LOG:  invalid record length at 0/A1242C90: expected at least 24, got 0
+2026-12-06 11:28:32.030 +07 [17272] LOG:  redo done at 0/A1242C28 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:32.044 +07 [16248] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:32.057 +07 [16248] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.023 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/A1242C90, redo lsn=0/A1242C90
+
+2026-12-06 11:28:32.087 +07 [9008] LOG:  database system is ready to accept connections
+
+PASS seed_run1 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4 role_permissions=38
+PASS seed_run2 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4 role_permissions=38
+PASS A5-SEED-01 idempotent counts stable; WF-21 grants; no passwords in log
+✔ A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwords logged (5668.7916ms)
+2026-12-06 11:28:37.052 +07 [16248] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:37.067 +07 [16248] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.004 s, total=0.015 s; sync files=4, longest=0.002 s, average=0.001 s; distance=6253 kB, estimate=6253 kB; lsn=0/A185E478, redo lsn=0/A185E420
+
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6249.2791
+[exit 0]
+
+$ node --test apps/api/test/a6-availability-pricing.test.mjs
+A6-01 PASS available_true=true
+✔ A6-01 available: inside hours, free, no equipment -> available true (249.8756ms)
+A6-02 PASS studio_conflict_held=true
+✔ A6-02 STUDIO_CONFLICT: existing HELD reservation overlapping (5.2483ms)
+A6-03 PASS buffer_2h=true
+✔ A6-03 buffer 2h: CONFIRMED ends 1h before start -> conflict; ends 2h before -> available (9.6063ms)
+A6-04 PASS outside_operating_hours=true
+✔ A6-04 OUTSIDE_OPERATING_HOURS: before open; after close; session crossing close (34.9788ms)
+A6-05 PASS no_hours_row=true
+✔ A6-05 no operating-hours row for that weekday -> OUTSIDE_OPERATING_HOURS (2.9629ms)
+A6-06 PASS start_too_soon=true granularity=true
+✔ A6-06 START_TOO_SOON and INVALID_START_GRANULARITY (53.5024ms)
+A6-07 PASS equipment_unavailable=true available_min0=true (available = totalQuantity - used - requested, min 0)
+✔ A6-07 equipment: totalQuantity 4, 3 overlapping -> request 2 EQUIPMENT_UNAVAILABLE; request 1 available (32.569ms)
+A6-08 PASS non_overlapping_equipment_ignored=true
+✔ A6-08 equipment reservation that does not overlap -> ignored (2.196ms)
+A6-09 PASS cancelled_expired_ignored=true
+✔ A6-09 CANCELLED / EXPIRED reservations -> ignored (13.3461ms)
+A6-10 PASS invalid_query=400 cases=14
+✔ A6-10 invalid query -> 400 INVALID_REQUEST (171.7525ms)
+A6-11 PASS unknown_studio=404 malformed_id=404
+✔ A6-11 unknown studio -> 404; malformed id -> 404 (31.3255ms)
+A6-11b PASS inactive_unknown=404
+✔ A6-11b inactive studio -> 404; inactive/unknown equipment -> 404 (30.8027ms)
+A6-12 PASS quote_350000_dp50000=true
+✔ A6-12 quote: studio 150000 x 2h + equipment 25000 x 1 x 2h = 350000, dpAmount 50000 (19.293ms)
+A6-13 PASS dp_equals_total_below_min=true
+✔ A6-13 quote: total below 50000 -> dpAmount = total (12.9307ms)
+A6-14 PASS dp_env_override=true restored=true
+✔ A6-14 quote: DP_FIXED_AMOUNT env override honoured (restore env afterwards) (31.8688ms)
+A6-14b PASS dp_empty_invalid=true default_restored=true
+✔ A6-14b DP_FIXED_AMOUNT empty/whitespace -> DP_CONFIG_INVALID; unset -> default 50000 (46.9424ms)
+A6-15 PASS quote_invalid_body=400 cases=16
+✔ A6-15 quote invalid body -> 400 INVALID_REQUEST (219.2556ms)
+A6-15b PASS unknown=404 rate_not_configured=400
+A6-16 PASS computeQuote_pure=true
+✔ A6-15b quote unknown studio -> 404; unknown equipment -> 404; rate not configured -> 400 (47.3116ms)
+✔ A6-16 computeQuote pure computation exported (BigInt internally, string output) (0.4471ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2056.1251
+[exit 0]
+
+$ node --test apps/api/test/a6-openapi.test.mjs
+A6-OPENAPI-01 PASS openapi3_info_title=true error_envelope=true traceId=true schemas=true
+A6-OPENAPI-02 PASS paths=31
+A6-OPENAPI-03 PASS every_path_response=true examples=true
+✔ A6-OPENAPI-01 document has openapi 3.0.x, info.title, ErrorEnvelope schema (199.3338ms)
+✔ A6-OPENAPI-02 all required paths present with expected methods (0.2864ms)
+✔ A6-OPENAPI-03 every path has at least one response; availability + quotes have examples (0.5559ms)
+A6-OPENAPI-04 PASS docs_html=200 swagger_ui=true noscript=true
+✔ A6-OPENAPI-04 GET /docs -> 200 text/html containing /docs/openapi.json (+ noscript + swagger UI) (29.3861ms)
+A6-OPENAPI-05 PASS openapi_json_equals_exported=true
+✔ A6-OPENAPI-05 GET /docs/openapi.json -> 200 JSON equals exported document (9.7495ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1165.5831
+[exit 0]
+
+$ node --test apps/api/test/a7-orders-http.test.mjs
+✔ A7-01 no session -> 401 UNAUTHENTICATED (266.1016ms)
+✔ A7-02 session without order:create -> 403 FORBIDDEN (6.0949ms)
+✔ A7-03 missing Idempotency-Key -> 400 IDEMPOTENCY_KEY_REQUIRED (14.8387ms)
+✔ A7-04 invalid body -> 400 INVALID_REQUEST (52.5812ms)
+✔ A7-05 mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (5.1831ms)
+✔ A7-06 success -> 201 with dpAmount + dpDeadlineAt; customerId from session; key from header (5.1182ms)
+✔ A7-07 replay: service returns stored status 200 -> controller returns 200 same body (4.3044ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1364.1517
+[exit 0]
+
+$ node --test apps/api/test/a7-orders-booking.test.mjs
+2026-12-06 11:28:43.192 +07 [3112] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:43.197 +07 [3112] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:43.197 +07 [3112] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:43.285 +07 [18628] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:37 +07
+
+2026-12-06 11:28:43.885 +07 [18628] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:43.890 +07 [18628] LOG:  redo starts at 0/A185E420
+
+2026-12-06 11:28:43.891 +07 [18628] WARNING:  could not open directory "base/2695168": No such file or directory
+2026-12-06 11:28:43.891 +07 [18628] CONTEXT:  WAL redo at 0/A185E4F8 for Database/DROP: dir 1663/2695168
+2026-12-06 11:28:43.891 +07 [18628] WARNING:  some useless files may be left behind in old database directory "base/2695168"
+2026-12-06 11:28:43.891 +07 [18628] CONTEXT:  WAL redo at 0/A185E4F8 for Database/DROP: dir 1663/2695168
+
+2026-12-06 11:28:43.892 +07 [18628] LOG:  invalid record length at 0/A185E588: expected at least 24, got 0
+2026-12-06 11:28:43.892 +07 [18628] LOG:  redo done at 0/A185E520 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:43.906 +07 [19020] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:43.921 +07 [19020] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.026 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/A185E588, redo lsn=0/A185E588
+
+2026-12-06 11:28:43.936 +07 [3112] LOG:  database system is ready to accept connections
+
+✔ A7-BOOK-01 concurrency: two parallel createOrder same slot (different customers) -> exactly one wins (4811.0766ms)
+✔ A7-BOOK-02 idempotency: same key + same body twice -> stored body (same orderId, 201), one order (49.2565ms)
+✔ A7-BOOK-03 idempotency: same key + different body -> 422 IDEMPOTENCY_KEY_REUSED (18.0504ms)
+✔ A7-BOOK-04 one pending order: second order same customer (different slot) -> 409 ORDER_PENDING_EXISTS (148.7142ms)
+✔ A7-BOOK-05 response contains dpAmount (string) + dpDeadlineAt ~30min after submittedAt (22.4581ms)
+✔ A7-BOOK-06 price snapshot persisted: studio + equipment lines; total = sum(lines) (36.9108ms)
+✔ A7-BOOK-07 reservation rows: STUDIO HELD incl. 2h buffer; EQUIPMENT HELD with quantity (24.1829ms)
+2026-12-06 11:28:48.111 +07 [2016] ERROR:  duplicate key value violates unique constraint "orders_one_pending_payment_per_customer"
+2026-12-06 11:28:48.111 +07 [2016] DETAIL:  Key (customer_id)=(ffef82d8-d714-4865-8368-2891e6432744) already exists.
+2026-12-06 11:28:48.111 +07 [2016] STATEMENT:  INSERT INTO "public"."orders" ("id","customer_id","channel","status","submitted_at","dp_deadline_at","currency","created_at") VALUES ($1,$2,$3,CAST($4::text AS "public"."fase_a_booking_status"),$5,$6,$7,$8) RETURNING "public"."orders"."id", "public"."orders"."customer_id", "public"."orders"."created_by", "public"."orders"."channel", "public"."orders"."status"::text, "public"."orders"."submitted_at", "public"."orders"."dp_deadline_at", "public"."orders"."grace_expires_at", "public"."orders"."settlement_deadline_at", "public"."orders"."currency", "public"."orders"."created_at"
+
+✔ A7-BOOK-09 concurrency F1: two concurrent createOrder SAME key + same body -> both 201 same body, one order (34.7799ms)
+✔ A7-BOOK-10 concurrency F3: same equipment stock 1 + different studios -> exactly one winner (equipment row lock) (168.927ms)
+✔ A7-BOOK-08 expireOverdueOrders(future now) -> EXPIRED order + reservations; slot free for new order (65.5443ms)
+2026-12-06 11:28:48.413 +07 [19020] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:48.431 +07 [19020] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.005 s, total=0.019 s; sync files=4, longest=0.002 s, average=0.002 s; distance=6215 kB, estimate=6215 kB; lsn=0/A1E70590, redo lsn=0/A1E70538
+
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6398.351
+[exit 0]
+
+$ node --test apps/api/test/a8-payments-http.test.mjs
+✔ A8-01 initiate without session -> 401 (245.7921ms)
+✔ A8-02 initiate without payment:initiate -> 403 (5.5973ms)
+✔ A8-08 initiate mismatched Origin -> 403 (4.9005ms)
+✔ A8-07 initiate success -> 201 with checkoutUrl, amount, expiresAt (4.0681ms)
+✔ A8-03 webhook with bad signature -> 401 INVALID_SIGNATURE (service verification rejects) (1.0048ms)
+✔ A8-04 webhook without raw body -> 400 (21.5446ms)
+✔ A8-05 webhook valid -> 200 and body passed through; rawBody + signature forwarded (7.3342ms)
+✔ A8-06 duplicate -> 200 {status:duplicate} (9.311ms)
+✔ A8-webhook no session/Origin needed (public) (7.8177ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1308.3592
+[exit 0]
+
+$ node --test apps/api/test/a8-payments-booking.test.mjs
+2026-12-06 11:28:51.323 +07 [16584] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:51.330 +07 [16584] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:51.330 +07 [16584] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:51.419 +07 [13508] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:48 +07
+
+2026-12-06 11:28:52.051 +07 [13508] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:52.055 +07 [13508] LOG:  redo starts at 0/A1E70538
+
+2026-12-06 11:28:52.056 +07 [13508] WARNING:  could not open directory "base/2703360": No such file or directory
+2026-12-06 11:28:52.056 +07 [13508] CONTEXT:  WAL redo at 0/A1E70610 for Database/DROP: dir 1663/2703360
+2026-12-06 11:28:52.056 +07 [13508] WARNING:  some useless files may be left behind in old database directory "base/2703360"
+2026-12-06 11:28:52.056 +07 [13508] CONTEXT:  WAL redo at 0/A1E70610 for Database/DROP: dir 1663/2703360
+
+2026-12-06 11:28:52.057 +07 [13508] LOG:  invalid record length at 0/A1E706A0: expected at least 24, got 0
+2026-12-06 11:28:52.057 +07 [13508] LOG:  redo done at 0/A1E70638 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:52.072 +07 [15172] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:52.087 +07 [15172] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.024 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/A1E706A0, redo lsn=0/A1E706A0
+
+2026-12-06 11:28:52.114 +07 [16584] LOG:  database system is ready to accept connections
+
+✔ A8-BOOK-01 create order -> initiate -> checkoutUrl sim.payments.local, amount = dp, INITIATED attempt (4370.8031ms)
+✔ A8-BOOK-02 valid signed SUCCEEDED before deadline -> CONFIRMED everywhere, attempt SUCCEEDED + paid_at (47.0262ms)
+✔ A8-BOOK-03 wrong signature -> 401, nothing changed (31.2895ms)
+✔ A8-BOOK-04 duplicate event (same eventId twice) -> second duplicate, one row, effects not doubled (40.5308ms)
+✔ A8-BOOK-05 late success -> attempt MANUAL_ACTION_REQUIRED, order EXPIRED, reservations EXPIRED, not CONFIRMED (39.4211ms)
+✔ A8-BOOK-06a expiry: expireOverdueOrders -> EXPIRED + slot free (new order same slot succeeds) (41.9321ms)
+✔ A8-BOOK-06b expiry: job.tick() -> EXPIRED + slot free (40.6375ms)
+✔ A8-BOOK-06c expiry: GET /orders/:id read path -> lazy expiry applied (29.0266ms)
+✔ A8-BOOK-07 FAILED event -> attempt FAILED, order still PENDING_PAYMENT (27.9048ms)
+✔ A8-BOOK-08 amount mismatch -> 422 AMOUNT_MISMATCH, no confirm, event recorded, attempt stays INITIATED (29.7818ms)
+✔ A8-BOOK-09 already terminal attempt -> already_processed (no double effects) (31.4478ms)
+✔ A8-BOOK-10 initiate reuses existing non-expired INITIATED attempt (25.5777ms)
+✔ A8-BOOK-11 unknown provider_ref -> 404 NOT_FOUND, event row still recorded (6.2255ms)
+✔ A8-BOOK-12 boundary now == dpDeadlineAt -> both lazy per-order and bulk job expire (`<=`) (44.2182ms)
+2026-12-06 11:28:56.070 +07 [15172] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:28:56.088 +07 [15172] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.004 s, sync=0.003 s, total=0.018 s; sync files=4, longest=0.001 s, average=0.001 s; distance=6248 kB, estimate=6248 kB; lsn=0/A248AA48, redo lsn=0/A248A9F0
+
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6136.9604
+[exit 0]
+
+$ node --test apps/api/test/a9-bookings-http.test.mjs
+✔ A9-01 no session -> 401 on /me/bookings (251.6441ms)
+✔ A9-02 Customer A gets 403 for GET /bookings/{B} (7.4463ms)
+✔ A9-03 Customer A gets 403 for POST /bookings/{B}/cancel (4.029ms)
+✔ A9-04 owner sees own booking 200; canReadOperational viewer sees it 200 (8.8986ms)
+✔ A9-05 cancel boundary 24:00:00 -> credit note; 23:59:59 -> DP hangus (2.8522ms)
+✔ A9-06 invalid transitions 409; valid CONFIRMED -> CHECKED_IN -> COMPLETED 200 (47.3756ms)
+✔ A9-06b service invalid transitions -> 409 INVALID_STATUS_TRANSITION (3.4116ms)
+✔ A9-07 staff list without permission 403; with permission 200; filters passed (24.4723ms)
+✔ A9-08 invalid filter -> 400 INVALID_REQUEST (33.2364ms)
+✔ A9-09 cancel on already CANCELLED -> 409 (0.9819ms)
+✔ A9-10 origin mismatch on cancel -> 403 CSRF_ORIGIN_REJECTED (5.5621ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1494.2608
+[exit 0]
+
+$ node --test apps/api/test/a9-bookings-db.test.mjs
+2026-12-06 11:28:58.990 +07 [7884] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:28:58.994 +07 [7884] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:28:58.994 +07 [7884] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:28:59.081 +07 [18576] LOG:  database system was interrupted; last known up at 2026-12-06 11:28:56 +07
+
+2026-12-06 11:28:59.681 +07 [18576] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:28:59.684 +07 [18576] LOG:  redo starts at 0/A248A9F0
+
+2026-12-06 11:28:59.686 +07 [18576] WARNING:  could not open directory "base/2711552": No such file or directory
+2026-12-06 11:28:59.686 +07 [18576] CONTEXT:  WAL redo at 0/A248AAC8 for Database/DROP: dir 1663/2711552
+
+2026-12-06 11:28:59.686 +07 [18576] WARNING:  some useless files may be left behind in old database directory "base/2711552"
+2026-12-06 11:28:59.686 +07 [18576] CONTEXT:  WAL redo at 0/A248AAC8 for Database/DROP: dir 1663/2711552
+
+2026-12-06 11:28:59.687 +07 [18576] LOG:  invalid record length at 0/A248AB58: expected at least 24, got 0
+2026-12-06 11:28:59.687 +07 [18576] LOG:  redo done at 0/A248AAF0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:28:59.700 +07 [3184] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:28:59.714 +07 [3184] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.002 s, total=0.023 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/A248AB58, redo lsn=0/A248AB58
+
+2026-12-06 11:28:59.728 +07 [7884] LOG:  database system is ready to accept connections
+
+✔ A9-DB-01 cancel >=24h -> child CANCELLED + credit note, order CANCELLED, reservations CANCELLED (4342.4914ms)
+✔ A9-DB-01b boundary exactly 24:00:00 credit vs 23:59:59 forfeit (30.3233ms)
+✔ A9-DB-02 cancel <24h -> DP hangus (16.1154ms)
+✔ A9-DB-02b already started -> 409; already CANCELLED -> 409 (17.7219ms)
+✔ A9-DB-03 invalid transition rejected; row unchanged (14.6776ms)
+✔ A9-DB-04 CONFIRMED -> CHECKED_IN -> COMPLETED persisted; order synchronized (27.182ms)
+✔ A9-DB-05 listMine + listOperational filtering; money strings; no customer PII (29.6642ms)
+2026-12-06 11:29:03.286 +07 [3184] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:29:03.298 +07 [3184] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.013 s; sync files=4, longest=0.001 s, average=0.001 s; distance=6188 kB, estimate=6188 kB; lsn=0/A2A95D18, redo lsn=0/A2A95CC0
+
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5527.9771
+[exit 0]
+
+$ node --test apps/api/test/a10-error-envelope.test.mjs
+PASS A10 400 code=INVALID_REQUEST traceId=x-request-id
+✔ A10-400 INVALID_REQUEST: exact envelope + x-request-id matches traceId (244.4092ms)
+PASS A10 401 code=UNAUTHENTICATED traceId=x-request-id
+✔ A10-401 UNAUTHENTICATED: exact envelope + x-request-id matches traceId (4.7808ms)
+PASS A10 403 code=FORBIDDEN traceId=x-request-id
+✔ A10-403 FORBIDDEN: exact envelope + x-request-id matches traceId (3.3903ms)
+PASS A10 404 code=NOT_FOUND traceId=x-request-id
+✔ A10-404 NOT_FOUND: exact envelope + x-request-id matches traceId (2.962ms)
+PASS A10 409 code=CONFLICT traceId=x-request-id
+✔ A10-409 CONFLICT: exact envelope + x-request-id matches traceId (4.0876ms)
+PASS A10 422 code=UNPROCESSABLE_ENTITY traceId=x-request-id
+✔ A10-422 UNPROCESSABLE_ENTITY: exact envelope + x-request-id matches traceId (5.8924ms)
+PASS A10 two_requests_different_traceIds=true
+✔ A10 traceId: two requests without header get different traceIds (27.5264ms)
+PASS A10 provided_x_request_id_echoed=true
+✔ A10 traceId: provided x-request-id header is echoed in body + header (5.3502ms)
+PASS A10 invalid_x_request_id_falls_back=true max100=true
+✔ A10 traceId: empty / too long x-request-id falls back to generated (36.5181ms)
+PASS A10 details_optional=true no_stack=true
+✔ A10 optional details preserved; no stack; code/message unchanged (4.8987ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1360.2012
+[exit 0]
+
+$ node --test apps/api/test/a10-main-flow.test.mjs
+2026-12-06 11:29:05.956 +07 [17568] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:29:05.961 +07 [17568] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:29:05.962 +07 [17568] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:29:06.056 +07 [1576] LOG:  database system was interrupted; last known up at 2026-12-06 11:29:03 +07
+
+2026-12-06 11:29:06.665 +07 [1576] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:29:06.669 +07 [1576] LOG:  redo starts at 0/A2A95CC0
+
+2026-12-06 11:29:06.670 +07 [1576] WARNING:  could not open directory "base/2719744": No such file or directory
+2026-12-06 11:29:06.670 +07 [1576] CONTEXT:  WAL redo at 0/A2A95D98 for Database/DROP: dir 1663/2719744
+2026-12-06 11:29:06.670 +07 [1576] WARNING:  some useless files may be left behind in old database directory "base/2719744"
+2026-12-06 11:29:06.670 +07 [1576] CONTEXT:  WAL redo at 0/A2A95D98 for Database/DROP: dir 1663/2719744
+
+2026-12-06 11:29:06.671 +07 [1576] LOG:  invalid record length at 0/A2A95E28: expected at least 24, got 0
+2026-12-06 11:29:06.671 +07 [1576] LOG:  redo done at 0/A2A95DC0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:29:06.685 +07 [18384] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:29:06.708 +07 [18384] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.012 s, sync=0.004 s, total=0.033 s; sync files=2, longest=0.003 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/A2A95E28, redo lsn=0/A2A95E28
+
+2026-12-06 11:29:06.722 +07 [17568] LOG:  database system is ready to accept connections
+
+PASS A10 step1 registerCustomer customer
+PASS A10 step2 verifyEmail -> ACTIVE
+PASS A10 step3 authenticate + session issue
+PASS A10 step4 listActive studio
+PASS A10 step5 availability available=true
+PASS A10 step6 createOrder 201 dpAmount+dpDeadlineAt
+PASS A10 step7 payments.initiate checkoutUrl
+PASS A10 step8 webhook SUCCEEDED confirmed
+PASS A10 step9 order/child/reservations CONFIRMED
+PASS A10 step10 staff CHECKED_IN -> COMPLETED persisted
+✔ A10 main flow: register -> verify -> login -> studio -> availability -> order -> pay -> confirm -> staff status (4525.9046ms)
+2026-12-06 11:29:10.424 +07 [18384] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:29:10.441 +07 [18384] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.005 s, sync=0.003 s, total=0.018 s; sync files=4, longest=0.001 s, average=0.001 s; distance=6178 kB, estimate=6178 kB; lsn=0/A309E6B8, redo lsn=0/A309E660
+
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5555.2369
+[exit 0]
+
+$ node --test apps/api/test/a9-bookings-service.test.mjs
+✔ BookingsService getForViewer: non-owner without permission -> 403 (1.7131ms)
+✔ BookingsService cancel: non-owner without permission -> 403 (0.8891ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 710.058
+[exit 0]
+
+$ node --test apps/api/test/b1-password-reset-http.test.mjs
+✔ B1 forgot: always 202 generic message; enumeration-safe; invalid email 400 (299.7291ms)
+✔ B1 reset: invalid token -> 400 INVALID_TOKEN; success -> 200 {reset:true} + revokeAllForUser (78.734ms)
+✔ B1 OriginGuard on controller: mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (3.3869ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1399.8049
+[exit 0]
+
+$ node --test apps/api/test/b1-password-reset-db.test.mjs
+2026-12-06 11:29:14.226 +07 [1872] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:29:14.232 +07 [1872] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:29:14.232 +07 [1872] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:29:14.327 +07 [12740] LOG:  database system was interrupted; last known up at 2026-12-06 11:29:10 +07
+
+2026-12-06 11:29:14.937 +07 [12740] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:29:14.942 +07 [12740] LOG:  redo starts at 0/A309E660
+
+2026-12-06 11:29:14.943 +07 [12740] WARNING:  could not open directory "base/2727936": No such file or directory
+2026-12-06 11:29:14.943 +07 [12740] CONTEXT:  WAL redo at 0/A309E738 for Database/DROP: dir 1663/2727936
+2026-12-06 11:29:14.943 +07 [12740] WARNING:  some useless files may be left behind in old database directory "base/2727936"
+2026-12-06 11:29:14.943 +07 [12740] CONTEXT:  WAL redo at 0/A309E738 for Database/DROP: dir 1663/2727936
+
+2026-12-06 11:29:14.944 +07 [12740] LOG:  invalid record length at 0/A309E7C8: expected at least 24, got 0
+
+2026-12-06 11:29:14.944 +07 [12740] LOG:  redo done at 0/A309E760 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:29:14.959 +07 [3304] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:29:14.971 +07 [3304] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.002 s, total=0.023 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/A309E7C8, redo lsn=0/A309E7C8
+
+2026-12-06 11:29:14.986 +07 [1872] LOG:  database system is ready to accept connections
+
+✔ B1 DB: forgot issues RESET_PASSWORD; reset changes password + revokes ALL sessions (5223.0138ms)
+2026-12-06 11:29:19.489 +07 [3304] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:29:19.507 +07 [3304] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.005 s, total=0.018 s; sync files=4, longest=0.003 s, average=0.002 s; distance=6168 kB, estimate=6168 kB; lsn=0/A36A4B48, redo lsn=0/A36A4AF0
+
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6645.4608
+[exit 0]
+
+$ node --test apps/api/test/b2-resend-verification.test.mjs
+✔ B2 resend: always 202 same generic message; unknown email identical; invalid email 400 (296.7164ms)
+✔ B2 service: real AccountService issues+delivers VERIFY_EMAIL only when PENDING_VERIFICATION (1.2479ms)
+✔ B2 OriginGuard: mismatched Origin -> 403 (3.6501ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1360.2988
+[exit 0]
+
+$ node --test apps/api/test/b3-schedule-blocks.test.mjs
+2026-12-06 11:29:22.569 +07 [17916] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:29:22.574 +07 [17916] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:29:22.574 +07 [17916] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:29:22.658 +07 [15520] LOG:  database system was interrupted; last known up at 2026-12-06 11:29:19 +07
+
+2026-12-06 11:29:23.257 +07 [15520] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:29:23.261 +07 [15520] LOG:  redo starts at 0/A36A4AF0
+
+2026-12-06 11:29:23.262 +07 [15520] WARNING:  could not open directory "base/2736128": No such file or directory
+2026-12-06 11:29:23.262 +07 [15520] CONTEXT:  WAL redo at 0/A36A4BC8 for Database/DROP: dir 1663/2736128
+
+2026-12-06 11:29:23.262 +07 [15520] WARNING:  some useless files may be left behind in old database directory "base/2736128"
+2026-12-06 11:29:23.262 +07 [15520] CONTEXT:  WAL redo at 0/A36A4BC8 for Database/DROP: dir 1663/2736128
+
+2026-12-06 11:29:23.263 +07 [15520] LOG:  invalid record length at 0/A36A4C58: expected at least 24, got 0
+2026-12-06 11:29:23.263 +07 [15520] LOG:  redo done at 0/A36A4BF0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 11:29:23.308 +07 [9356] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:29:23.340 +07 [9356] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.002 s, total=0.071 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/A36A4C58, redo lsn=0/A36A4C58
+
+2026-12-06 11:29:23.356 +07 [17916] LOG:  database system is ready to accept connections
+
+✔ B3 studio blocks CRUD + validation + 403 (4785.7245ms)
+✔ B3 equipment blocks CRUD + validation + 403 (98.3404ms)
+✔ B3 availability: studio block -> STUDIO_BLOCKED; equipment block reduces stock -> EQUIPMENT_UNAVAILABLE (38.4246ms)
+2026-12-06 11:29:27.327 +07 [9356] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:29:27.345 +07 [9356] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.005 s, total=0.018 s; sync files=4, longest=0.002 s, average=0.002 s; distance=6172 kB, estimate=6172 kB; lsn=0/A3CABF80, redo lsn=0/A3CABF28
+
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6264.449
+[exit 0]
+
+$ node --test apps/api/test/b4-assisted-booking.test.mjs
+2026-12-06 11:29:28.846 +07 [17536] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 11:29:28.852 +07 [17536] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 11:29:28.852 +07 [17536] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 11:29:28.941 +07 [17572] LOG:  database system was interrupted; last known up at 2026-12-06 11:29:27 +07
+
+2026-12-06 11:29:29.529 +07 [17572] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 11:29:29.533 +07 [17572] LOG:  redo starts at 0/A3CABF28
+
+2026-12-06 11:29:29.534 +07 [17572] WARNING:  could not open directory "base/2744320": No such file or directory
+2026-12-06 11:29:29.534 +07 [17572] CONTEXT:  WAL redo at 0/A3CAC018 for Database/DROP: dir 1663/2744320
+2026-12-06 11:29:29.534 +07 [17572] WARNING:  some useless files may be left behind in old database directory "base/2744320"
+2026-12-06 11:29:29.534 +07 [17572] CONTEXT:  WAL redo at 0/A3CAC018 for Database/DROP: dir 1663/2744320
+
+2026-12-06 11:29:29.535 +07 [17572] LOG:  invalid record length at 0/A3CAC0A8: expected at least 24, got 0
+
+2026-12-06 11:29:29.535 +07 [17572] LOG:  redo done at 0/A3CAC040 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.00 s
+
+2026-12-06 11:29:29.550 +07 [18100] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 11:29:29.563 +07 [18100] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.023 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/A3CAC0A8, redo lsn=0/A3CAC0A8
+
+2026-12-06 11:29:29.602 +07 [17536] LOG:  database system is ready to accept connections
+
+✔ B4 existing customer -> order created for that customer + customerId (4656.4652ms)
+✔ B4 new customer -> find-or-create (fullName required when creating) (70.9426ms)
+✔ B4 missing permissions -> 403 (30.4868ms)
+✔ B4 no session -> 401 (15.9736ms)
+✔ B4 validation -> 400 (110.7215ms)
+2026-12-06 11:29:33.681 +07 [18100] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 11:29:33.698 +07 [18100] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.006 s, sync=0.003 s, total=0.017 s; sync files=4, longest=0.002 s, average=0.001 s; distance=6179 kB, estimate=6179 kB; lsn=0/A42B4DD0, redo lsn=0/A42B4D78
+
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6263.5571
+[exit 0]
+

@@ -15,7 +15,7 @@ const SCHEMA = resolve(ROOT, 'apps/api/prisma/schema.prisma');
 const MIGRATIONS = resolve(ROOT, 'apps/api/prisma/migrations');
 const MIGRATION_LOCK = resolve(MIGRATIONS, 'migration_lock.toml');
 const PRISMA_CLI = resolve(ROOT, 'apps/api/node_modules/prisma/build/index.js');
-const MIGRATIONS_ALL = [
+const MIGRATIONS_PRE_A4 = [
   '20261204000000_db09_db10_spike',
   '20261205000000_oi26_db09_upgrade',
   '20261205010000_a1_core_foundation',
@@ -111,7 +111,7 @@ after(async () => {
 test('A1-01 fresh deploy creates the minimum core tables and a usable FK chain', async () => {
   const url = urlFor(FRESH_DB);
   await recreateDatabase(FRESH_DB);
-  const dir = makeMigrationDir(MIGRATIONS_ALL);
+  const dir = makeMigrationDir(MIGRATIONS_PRE_A4);
   try {
     const out = deploy(join(dir, 'schema.prisma'), url);
     assert.match(out, /All migrations have been successfully applied/);
@@ -213,8 +213,8 @@ test('A1-01 fresh deploy creates the minimum core tables and a usable FK chain',
 test('A1-02 additive deploy upgrades the current migrations without checksum change', async () => {
   const url = urlFor(UPGRADE_DB);
   await recreateDatabase(UPGRADE_DB);
-  const legacyDir = makeMigrationDir(MIGRATIONS_ALL.slice(0, 2));
-  const fullDir = makeMigrationDir(MIGRATIONS_ALL);
+  const legacyDir = makeMigrationDir(MIGRATIONS_PRE_A4.slice(0, 2));
+  const fullDir = makeMigrationDir(MIGRATIONS_PRE_A4);
   try {
     const legacyOut = deploy(join(legacyDir, 'schema.prisma'), url);
     assert.match(legacyOut, /All migrations have been successfully applied/);
@@ -244,7 +244,7 @@ test('A1-02 additive deploy upgrades the current migrations without checksum cha
       const current = after.rows.find((r) => r.migration_name === row.migration_name);
       assert.equal(current.checksum, row.checksum, `${row.migration_name} checksum must not change`);
     }
-    const a1 = after.rows.find((r) => r.migration_name === MIGRATIONS_ALL[2]);
+    const a1 = after.rows.find((r) => r.migration_name === MIGRATIONS_PRE_A4[2]);
     assert.ok(a1.finished_at, 'A1 migration must be applied');
 
     const tables = await pool.query(

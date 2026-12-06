@@ -21,6 +21,7 @@ import { PricingController } from '../pricing/pricing.controller';
 import { PricingService } from '../pricing/pricing.service';
 import { OpenApiController } from '../openapi/openapi.controller';
 import { OrdersController } from '../orders/orders.controller';
+import { AssistedOrdersController } from '../orders/assisted-orders.controller';
 import { OrdersService } from '../orders/orders.service';
 import { OrderExpiryJob } from '../orders/order-expiry.job';
 import { PaymentsController } from '../payments/payments.controller';
@@ -29,6 +30,8 @@ import { PAYMENT_GATEWAY } from '../payments/payment-gateway';
 import { SimulatedPaymentGateway } from '../payments/simulated-payment-gateway';
 import { BookingsController } from '../bookings/bookings.controller';
 import { BookingsService } from '../bookings/bookings.service';
+import { EquipmentBlocksController, StudioBlocksController } from '../blocks/blocks.controller';
+import { BlocksService } from '../blocks/blocks.service';
 
 export { PRISMA_CLIENT };
 
@@ -42,8 +45,11 @@ export { PRISMA_CLIENT };
     PricingController,
     OpenApiController,
     OrdersController,
+    AssistedOrdersController,
     PaymentsController,
     BookingsController,
+    StudioBlocksController,
+    EquipmentBlocksController,
   ],
   providers: [
     {
@@ -119,6 +125,11 @@ export { PRISMA_CLIENT };
       provide: BookingsService,
       useFactory: (prisma: PrismaClient, clock: Clock): BookingsService => new BookingsService(prisma, clock),
       inject: [PRISMA_CLIENT, CLOCK],
+    },
+    {
+      provide: BlocksService,
+      useFactory: (prisma: PrismaClient): BlocksService => new BlocksService(prisma),
+      inject: [PRISMA_CLIENT],
     },
   ],
 })

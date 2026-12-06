@@ -69,4 +69,10 @@ export class SessionService {
       where: { sessionHash: this.hash(rawToken) },
     });
   }
+
+  // Revoke EVERY auth session for a user (e.g. after password reset).
+  async revokeAllForUser(userId: string): Promise<void> {
+    if (!userId) return;
+    await this.prisma.authSession.deleteMany({ where: { userId } });
+  }
 }

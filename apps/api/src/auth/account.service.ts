@@ -21,7 +21,7 @@ export interface CustomerRegistrationInput {
 }
 
 export interface AssistedCustomerInput {
-  fullName: string;
+  fullName?: string;
   email: string;
   phone?: string;
 }
@@ -126,7 +126,6 @@ export class AccountService {
   ): Promise<AssistedCustomerResult> {
     assertTokenDeliveryConfigured(this.delivery);
     const email = normalizeEmail(input.email);
-    const fullName = requireText(input.fullName, 'FULL_NAME');
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       return {
@@ -135,6 +134,8 @@ export class AccountService {
         accountStatus: existing.accountStatus,
       };
     }
+    // fullName is required when creating a new customer; not needed for lookup.
+    const fullName = requireText(input.fullName, 'FULL_NAME');
     let user;
     try {
       user = await this.prisma.user.create({
@@ -223,6 +224,33 @@ export class AccountService {
   // Enumeration-safe: identical safe shape whether or not the account exists,
   // including when delivery fails for a known account. `accepted: true` means
   // the request was accepted, not that SMTP delivered the message.
+  // B2: enumeration-safe resend of VERIFY_EMAIL. Always resolves; only issues
+  // + delivers a new token when the user exists and is PENDING_VERIFICATION.
+  // Never reveals account existence/status. Delivery failure swallowed (sanitized
+  // signal) to preserve always-accepted shape.
+  async resendVerification(email: string): Promise<void> {
+    assertTokenDeliveryConfigured(this.delivery);
+    const normalized = normalizeEmail(email);
+    const user = await this.prisma.user.findUnique({ where: { email: normalized } });
+    if (!user || user.accountStatus !== 'PENDING_VERIFICATION') return;
+    const verification = await this.tokens.issue('VERIFY_EMAIL', user.id);
+    try {
+      await this.delivery.deliver({
+        purpose: 'VERIFY_EMAIL',
+        userId: user.id,
+        email: normalized,
+        rawToken: verification.rawToken,
+        expiresAt: verification.expiresAt,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'EMAIL_DELIVERY_FAILED') {
+        emitOperationalSignal('VERIFY_EMAIL_RESEND_DELIVERY_FAILED');
+        return;
+      }
+      throw err;
+    }
+  }
+
   async requestPasswordReset(email: string): Promise<PasswordResetRequestResult> {
     assertTokenDeliveryConfigured(this.delivery);
     const normalized = normalizeEmail(email);

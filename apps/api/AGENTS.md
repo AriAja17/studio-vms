@@ -28,7 +28,7 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   preview-only **tanpa** `price_snapshots`/`orders`/`child_bookings`,
   `pricing.controller.ts` `POST /quotes`, public; hanya lingkup MVP).
 - Modul MVP `openapi/` (A6, WF-22 + A10 MVP H7): `openapi-v0.ts` (OpenAPI 3.0.3
-  hand-written, **final MVP v0 `version 0.2.0`**, `ErrorEnvelope` **traceId required**,
+  hand-written, **final MVP v0 `version 0.3.0`**, `ErrorEnvelope` **traceId required**,
   schemas `OrderResponse`/`QuoteResponse`/`AvailabilityResponse`/`BookingView`/`PaymentInitiateResponse`,
   semua path+method di list WF-26 incl `/docs` + `/docs/openapi.json`),
   `openapi.controller.ts` `GET /docs` (Swagger UI 5 + noscript) + `GET /docs/openapi.json`;
@@ -132,6 +132,15 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `child_bookings.cancelled_at timestamptz`, `child_bookings.cancel_note text`,
   no edit old migrations; Prisma `FaseABookingStatus` + `ChildBooking.cancelledAt`
   /`cancelNote`).
+- `20261206040000_a9_booking_status` meminta urutan enum Prisma `FaseABookingStatus`
+  diselaraskan dengan urutan append Postgres: `PENDING_PAYMENT`, `CONFIRMED`,
+  `CANCELLED`, `EXPIRED`, `CHECKED_IN`, `COMPLETED`.
+- `20261206050000_a10_resource_blocks` (B3 MVP H8): tabel `studio_blocks`
+  (`id uuid PK, studio_id uuid NOT NULL, starts_at, ends_at timestamptz NOT NULL,
+  reason text, created_by uuid, created_at timestamptz DEFAULT now(),
+  CHECK starts_at < ends_at`, index `(studio_id, starts_at)`) + `equipment_blocks`
+  (`+ quantity integer NOT NULL CHECK quantity > 0`, index `(equipment_id, starts_at)`);
+  no edit old migrations; Prisma `StudioBlock`/`EquipmentBlock`.
 - `test/spike.test.mjs` berisi 13 test konkurensi/XOR/migrasi
   (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `test/a1-foundation.test.mjs` berisi 2 test fondasi A1 (deploy fresh dan
@@ -184,9 +193,9 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 - `test/a6-availability-pricing.test.mjs` berisi test HTTP A6 H3 availability +
   quote (Nest fakes, no DB; CLOCK deterministik; 19 test di tree ini) dan
   `test/a6-openapi.test.mjs` berisi 5 test OpenAPI v0 (dokumen + `/docs`;
-  A10 diperluas: version `0.2.0`, semua path+method, `ErrorEnvelope` requires `traceId`, schema baru).
+  A10 diperluas: version `0.3.0`, semua path+method, `ErrorEnvelope` requires `traceId`, schema baru).
 - `test/a7-orders-http.test.mjs` berisi 7 test HTTP A7 H4 `POST /orders`
-  (Nest fakes, no DB) dan `test/a7-orders-booking.test.mjs` berisi 8 test
+  (Nest fakes, no DB) dan `test/a7-orders-booking.test.mjs` berisi 10 test
   embedded Postgres `vms_a7` (`prisma migrate deploy`, real Prisma + services;
   konkurensi, idempotency, one-pending, DP+deadline, snapshot, reservations,
   expire); bukti `evidence/21-a7-orders-booking.log`.
@@ -218,7 +227,46 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   staff CHECKED_IN->COMPLETED; cleanup postgres + restore env); regresi semua test error-body
   ditambah `assertTraceId`; bukti `evidence/24-a10-main-flow.log`.
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
-  berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
+  berjalan) + tes failure/config/noop/fail-closed non-Mailpit.
+- **MVP H8 (WF-27, `evidence/25-a10-final-handoff.log`):**
+  - Bug sweep H2: public detail `GET /studios/:id` + `GET /equipment/:id` 404 untuk
+    non-ACTIVE (anonymous); `?status=all` (session+permission) tetap; session +
+    permission `?status=all` diekstrak ke helper bersama
+    `apps/api/src/catalog/status-all-access.ts` (`requireSessionPermission`);
+    H3 test A6 = **19**; header granularity + register WF-22 seconds/milliseconds;
+    A7 booking test = **10**; BookingsService non-owner tanpa permission 403
+    `getForViewer`/`cancel` test nyata; enum `FaseABookingStatus` urutan
+    PENDING_PAYMENT/CONFIRMED/CANCELLED/EXPIRED/CHECKED_IN/COMPLETED; OpenAPI
+    flagged examples + seed `cancelledAt` deterministik + no PENDING_PAYMENT +
+    payment status `paid` + `MIGRATIONS_PRE_A4` (a1/a3a) + seed payment `paid`.
+  - **B1** reset password `POST /auth/password/forgot` (public; always 202
+    `{message:'If the account exists, instructions will be sent to the provided email address.'}`;
+    `AccountService.requestPasswordReset`) + `POST /auth/password/reset`
+    (`{token,password}`; `AccountService.resetPassword`; invalid -> 400 `INVALID_TOKEN`;
+    revoke ALL sessions `SessionService.revokeAllForUser`; 200 `{reset:true}`;
+    non-empty password <=1024; email shape; OriginGuard); tests
+    `test/b1-password-reset-http.test.mjs` + `test/b1-password-reset-db.test.mjs`.
+  - **B2** resend verification `POST /auth/verify-email/resend` public; always 202
+    same message; `AccountService.resendVerification` issue+deliver VERIFY_EMAIL
+    hanya `PENDING_VERIFICATION`; no existence/status; test `test/b2-resend-verification.test.mjs`.
+  - **B3** schedule blocks modul `apps/api/src/blocks/` (`StudioBlock`/`EquipmentBlock`;
+    migration `20261206050000_a10_resource_blocks`); availability `STUDIO_BLOCKED`
+    (block overlap `[start,end+2h)`) + equipment block `[start,end)` reduce stock
+    -> `EQUIPMENT_UNAVAILABLE`; Manager endpoints `POST/GET/DELETE /studio-blocks`
+    (`studio:block:create`) + `POST/GET/DELETE /equipment-blocks`
+    (`equipment:block:manage`); OriginGuard + session + permission; validation 400;
+    test `test/b3-schedule-blocks.test.mjs`.
+  - **B4** assisted booking `POST /assisted/orders` (OriginGuard + SessionAuthGuard +
+    `customer:lookup` + `booking:create:assisted`); `{customer:{email,fullName?,phone?},studioId,startsAt,durationHours,equipment?}`;
+    `AccountService.findOrCreateAssistedCustomer` (fullName required when creating;
+    optional for existing); order via same `OrdersService.createOrder`; idempotency
+    key derived from `Idempotency-Key` header (invalid -> 400) else server uuid;
+    response POST /orders + `customerId`; test `test/b4-assisted-booking.test.mjs`.
+    `AccountService.findOrCreateAssistedCustomer` fullName now optional (only required when creating).
+  - **OpenAPI `0.3.0`**: `version 0.3.0`; all final endpoints (B1/B2/B3/B4 + blocks +
+    assisted); examples for every path; short `description` listing endpoints grouped
+    by role for Frontend; `STUDIO_BLOCKED`; test `test/a6-openapi.test.mjs`.
+  - New test `test/a9-bookings-service.test.mjs`. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).
 
 ## Yang dilarang

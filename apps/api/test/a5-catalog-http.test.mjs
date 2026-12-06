@@ -441,6 +441,40 @@ test('A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED'
   console.log('A5-13 PASS csrf_origin_mismatch=403');
 });
 
+// H8 H2: public detail 404 for non-ACTIVE (anonymous); active 200.
+test('A5-H8-01 GET /studios/:id anonymous: active 200, inactive 404', async () => {
+  fakeStudios.studio = STUDIO_VIEW;
+  const ok = await request(`/studios/${STUDIO_VIEW.id}`);
+  assert.equal(ok.res.status, 200);
+  assert.equal(ok.json.status, 'ACTIVE');
+
+  fakeStudios.studio = INACTIVE_STUDIO_VIEW;
+  const inactive = await request(`/studios/${INACTIVE_STUDIO_VIEW.id}`);
+  assert.equal(inactive.res.status, 404);
+  assert.equal(inactive.json.error.code, 'NOT_FOUND');
+  assertTraceId(inactive.json);
+
+  // restore
+  fakeStudios.studio = STUDIO_VIEW;
+  console.log('A5-H8-01 PASS studio_detail_active=200 inactive_anonymous=404');
+});
+
+test('A5-H8-02 GET /equipment/:id anonymous: active 200, inactive 404', async () => {
+  fakeEquipment.equipment = EQUIPMENT_VIEW;
+  const ok = await request(`/equipment/${EQUIPMENT_VIEW.id}`);
+  assert.equal(ok.res.status, 200);
+  assert.equal(ok.json.status, 'ACTIVE');
+
+  fakeEquipment.equipment = { ...EQUIPMENT_VIEW, id: 'equip-old', status: 'INACTIVE' };
+  const inactive = await request('/equipment/equip-old');
+  assert.equal(inactive.res.status, 404);
+  assert.equal(inactive.json.error.code, 'NOT_FOUND');
+  assertTraceId(inactive.json);
+
+  fakeEquipment.equipment = EQUIPMENT_VIEW;
+  console.log('A5-H8-02 PASS equipment_detail_active=200 inactive_anonymous=404');
+});
+
 // A10 (MVP H7): uniform error envelope -> non-empty string traceId.
 function assertTraceId(json) {
   assert.ok(json && typeof json === 'object' && json.error, 'error body present');

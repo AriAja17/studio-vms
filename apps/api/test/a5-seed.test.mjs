@@ -4,13 +4,11 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import pg from 'pg';
 import { PrismaClient } from '@prisma/client';
 import { config, startPostgres, stopPostgres } from '../../../scripts/pg-dev.mjs';
 
-const require = createRequire(import.meta.url);
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SCHEMA = resolve(ROOT, 'apps/api/prisma/schema.prisma');
 const PRISMA_CLI = resolve(ROOT, 'apps/api/node_modules/prisma/build/index.js');
@@ -141,6 +139,11 @@ test('A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwor
 
   // A10 (MVP H7): demo bookings for demo customer (fixed UUIDs; no PENDING_PAYMENT).
   assert.equal(after1.orders, 4, '4 demo orders');
+  // H8: no PENDING_PAYMENT order for the demo customer (one-pending rule).
+  const pendingDemo = await prisma.order.count({
+    where: { customerId: 'a5a00004-0000-4000-8000-000000000004', status: 'PENDING_PAYMENT' },
+  });
+  assert.equal(pendingDemo, 0, 'no PENDING_PAYMENT order for demo customer');
   assert.equal(after1.childBookings, 4, '4 demo child bookings');
   assert.equal(after1.priceSnapshots, 4, '4 price snapshots');
   assert.equal(after1.reservations, 4, '4 reservations (recreated per run)');

@@ -21,7 +21,7 @@ const PRISMA_CLI = resolve(ROOT, 'apps/api/node_modules/prisma/build/index.js');
 const { RbacService } = require('../dist/rbac/rbac.service.js');
 const { AuditService, AUDIT_ACTIONS, redactSummary } = require('../dist/audit/audit.service.js');
 
-const MIGRATIONS_ALL = [
+const MIGRATIONS_PRE_A4 = [
   '20261204000000_db09_db10_spike',
   '20261205000000_oi26_db09_upgrade',
   '20261205010000_a1_core_foundation',
@@ -225,8 +225,8 @@ test('A3A-02 zero initial role-permission grants remain intact', async () => {
 
 test('A3A-03 upgrade deploy preserves prior migration checksums', async () => {
   await recreateDatabase(UPGRADE_DB);
-  const legacyDir = makeMigrationDir(MIGRATIONS_ALL.slice(0, 4));
-  const fullDir = makeMigrationDir(MIGRATIONS_ALL);
+  const legacyDir = makeMigrationDir(MIGRATIONS_PRE_A4.slice(0, 4));
+  const fullDir = makeMigrationDir(MIGRATIONS_PRE_A4);
   try {
     const legacyOut = deploy(join(legacyDir, 'schema.prisma'), urlFor(UPGRADE_DB));
     assert.match(legacyOut, /All migrations have been successfully applied/);

@@ -111,10 +111,10 @@ model PaymentAllocation {
 enum FaseABookingStatus {
   PENDING_PAYMENT
   CONFIRMED
-  CHECKED_IN
-  COMPLETED
   CANCELLED
   EXPIRED
+  CHECKED_IN
+  COMPLETED
 
   @@map("fase_a_booking_status")
 }
@@ -406,4 +406,32 @@ model AuditLogEntry {
 
   @@index([occurredAt, actorId, targetType, targetId], map: "audit_log_entries_lookup_idx")
   @@map("audit_log_entries")
+}
+
+
+model StudioBlock {
+  id        String   @id @db.Uuid
+  studioId  String   @map("studio_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+  reason    String?
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([studioId, startsAt])
+  @@map("studio_blocks")
+}
+
+model EquipmentBlock {
+  id          String   @id @db.Uuid
+  equipmentId String   @map("equipment_id") @db.Uuid
+  quantity    Int
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime @map("ends_at") @db.Timestamptz(6)
+  reason      String?
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([equipmentId, startsAt])
+  @@map("equipment_blocks")
 }

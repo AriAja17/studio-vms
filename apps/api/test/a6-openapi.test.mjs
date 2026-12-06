@@ -14,6 +14,9 @@ const { HttpErrorFilter } = require('../dist/common/http-error.filter.js');
 const REQUIRED_PATHS = {
   '/auth/register': ['post'],
   '/auth/verify-email': ['post'],
+  '/auth/verify-email/resend': ['post'],
+  '/auth/password/forgot': ['post'],
+  '/auth/password/reset': ['post'],
   '/auth/login': ['post'],
   '/auth/logout': ['post'],
   '/auth/me': ['get'],
@@ -32,6 +35,11 @@ const REQUIRED_PATHS = {
   '/bookings/{id}': ['get'],
   '/bookings/{id}/cancel': ['post'],
   '/bookings/{id}/status': ['patch'],
+  '/studio-blocks': ['get', 'post'],
+  '/studio-blocks/{id}': ['delete'],
+  '/equipment-blocks': ['get', 'post'],
+  '/equipment-blocks/{id}': ['delete'],
+  '/assisted/orders': ['post'],
   '/rbac/roles': ['get'],
   '/docs': ['get'],
   '/docs/openapi.json': ['get'],
@@ -81,7 +89,7 @@ test('A6-OPENAPI-01 document has openapi 3.0.x, info.title, ErrorEnvelope schema
   assert.equal(typeof openApiV0.openapi, 'string');
   assert.ok(openApiV0.openapi.startsWith('3.0'), `openapi=${openApiV0.openapi}`);
   assert.equal(openApiV0.info.title, 'Studio VMS API');
-  assert.equal(openApiV0.info.version, '0.2.0');
+  assert.equal(openApiV0.info.version, '0.3.0');
   assert.ok(Array.isArray(openApiV0.servers) && openApiV0.servers[0].url === '/');
   assert.ok(openApiV0.components.schemas.ErrorEnvelope, 'components.schemas.ErrorEnvelope present');
   const env = openApiV0.components.schemas.ErrorEnvelope;
@@ -112,6 +120,18 @@ test('A6-OPENAPI-03 every path has at least one response; availability + quotes 
     for (const method of operations) {
       const responses = entry[method].responses;
       assert.ok(responses && Object.keys(responses).length > 0, `${method.toUpperCase()} ${path} has no responses`);
+    }
+  }
+  // H8 (WF-27): short frontend description section.
+  assert.equal(typeof openApiV0.info.description, 'string');
+  assert.ok(openApiV0.info.description.length > 0, 'info.description present');
+  assert.ok(openApiV0.info.description.includes('Frontend'), 'description targets Frontend');
+  // H8: examples for every path (at least one response example per operation).
+  for (const [path, entry] of Object.entries(openApiV0.paths)) {
+    const operations = METHODS.filter((m) => entry[m]);
+    for (const method of operations) {
+      const responses = Object.values(entry[method].responses ?? {});
+      assert.ok(responses.some(responseHasExample), `${method.toUpperCase()} ${path} has no example`);
     }
   }
   // availability GET example

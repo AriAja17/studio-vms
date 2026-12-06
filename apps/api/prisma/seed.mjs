@@ -302,14 +302,14 @@ async function upsertDemoBooking(prisma, booking) {
     },
   });
 
-  // Payment attempt (SUCCEEDED for paid ones).
+  // Payment attempt status follows the `paid` flag (SUCCEEDED vs INITIATED).
   const providerRef = `sim_${paymentId}`;
   const paymentData = {
     orderId,
     provider: SIMULATED_PROVIDER,
     providerRef,
     amount: dpAmount,
-    status: 'SUCCEEDED',
+    status: paid ? 'SUCCEEDED' : 'INITIATED',
     checkoutUrl: `https://sim.payments.local/checkout/${providerRef}`,
     paidAt: paid ? submittedAt : null,
     expiresAt: dpDeadlineAt,
@@ -322,7 +322,6 @@ async function seedDemoBookings(prisma) {
   const todayLocal = localPartsInTz(new Date(), timeZone);
   const tomorrow = shiftLocalDay(todayLocal, 1);
   const yesterday = shiftLocalDay(todayLocal, -1);
-  const now = new Date();
 
   const bookings = [
     {
@@ -372,7 +371,8 @@ async function seedDemoBookings(prisma) {
       studioId: STUDIO_RITME_ID, studioName: 'Studio Ritme', hourlyRate: 120000n,
       durationHours: 1, startsAt: localAt(tomorrow, 13, 0, timeZone),
       status: 'CANCELLED', reservationStatus: 'CANCELLED', paid: true,
-      cancelledAt: now, cancelNote: 'DP hangus',
+      // Deterministic cancellation timestamp (no wall-clock); before submittedAt.
+      cancelledAt: new Date(localAt(tomorrow, 13, 0, timeZone).getTime() - 3 * 3_600_000), cancelNote: 'DP hangus',
     },
   ];
 

@@ -42,6 +42,11 @@ const REGISTER_ACCEPTED_RESPONSE: RegisterAcceptedResponse = {
   message: REGISTER_ACCEPTED_MESSAGE,
 };
 
+// B1/B2 (MVP H8): enumeration-safe generic accepted message.
+const ACCEPTED_GENERIC_MESSAGE =
+  'If the account exists, instructions will be sent to the provided email address.';
+const ACCEPTED_GENERIC_RESPONSE: RegisterAcceptedResponse = { message: ACCEPTED_GENERIC_MESSAGE };
+
 const SESSION_MAX_AGE_SECONDS = Math.floor(SESSION_TTL_MS / 1000);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -69,6 +74,10 @@ function buildClearedSessionCookie(): string {
   if (process.env.NODE_ENV === 'production') parts.push('Secure');
   parts.push('Max-Age=0');
   return parts.join('; ');
+}
+
+function isEmailShape(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.includes('@');
 }
 
 function isPrismaUniqueConstraint(error: unknown): error is { code: 'P2002'; meta?: unknown } {
@@ -150,6 +159,17 @@ export class AuthController {
     }
   }
 
+  // B2 (MVP H8): resend verification. Public, enumeration-safe, always 202.
+  @Post('verify-email/resend')
+  @HttpCode(202)
+  async resendVerification(@Body() body: unknown): Promise<RegisterAcceptedResponse> {
+    if (!isPlainObject(body) || !hasOnlyKeys(body, ['email']) || !isEmailShape(body.email)) {
+      throw invalidRequest('Verification resend request is invalid.');
+    }
+    await this.accountService.resendVerification(body.email as string);
+    return ACCEPTED_GENERIC_RESPONSE;
+  }
+
   @Post('verify-email')
   @HttpCode(200)
   async verifyEmail(@Body() body: unknown): Promise<{ verified: true }> {
@@ -170,6 +190,50 @@ export class AuthController {
       });
     }
     return { verified: true };
+  }
+
+  // B1 (MVP H8): forgot password. Public, enumeration-safe, always 202.
+  @Post('password/forgot')
+  @HttpCode(202)
+  async forgotPassword(@Body() body: unknown): Promise<RegisterAcceptedResponse> {
+    if (!isPlainObject(body) || !hasOnlyKeys(body, ['email']) || !isEmailShape(body.email)) {
+      throw invalidRequest('Password reset request is invalid.');
+    }
+    await this.accountService.requestPasswordReset(body.email as string);
+    return ACCEPTED_GENERIC_RESPONSE;
+  }
+
+  // B1 (MVP H8): reset password with one-time token; revokes ALL user sessions.
+  @Post('password/reset')
+  @HttpCode(200)
+  async resetPassword(@Body() body: unknown): Promise<{ reset: true }> {
+    if (
+      !isPlainObject(body) ||
+      !hasOnlyKeys(body, ['token', 'password']) ||
+      typeof body.token !== 'string' ||
+      body.token.trim().length === 0 ||
+      typeof body.password !== 'string' ||
+      body.password.trim().length === 0 ||
+      body.password.length > 1024
+    ) {
+      throw invalidRequest('Password reset request is invalid.');
+    }
+
+    let result: { userId: string } | null;
+    try {
+      result = await this.accountService.resetPassword(body.token, body.password);
+    } catch (error) {
+      if (error instanceof Error && (error.message === 'INVALID_PASSWORD' || error.message === 'INVALID_TOKEN')) {
+        throw new BadRequestException({ code: 'INVALID_TOKEN', message: 'Password reset token is invalid or expired.' });
+      }
+      throw error;
+    }
+    if (!result) {
+      throw new BadRequestException({ code: 'INVALID_TOKEN', message: 'Password reset token is invalid or expired.' });
+    }
+    // Revoke ALL auth sessions of this user.
+    await this.sessionService.revokeAllForUser(result.userId);
+    return { reset: true };
   }
 
   @Post('login')

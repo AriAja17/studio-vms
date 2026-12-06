@@ -6,7 +6,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -16,18 +15,18 @@ import {
   Post,
   Query,
   Req,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { OriginGuard } from '../auth/origin.guard';
-import { SESSION_COOKIE, SessionService, parseCookieHeader } from '../auth/session.service';
+import { SessionService } from '../auth/session.service';
 import { SessionAuthGuard } from '../auth/session-auth.guard';
 import { PRISMA_CLIENT } from '../common/prisma-client.token';
 import { PermissionsGuard } from '../rbac/permissions.guard';
 import { RequirePermissions } from '../rbac/require-permissions.decorator';
 import { RbacService } from '../rbac/rbac.service';
 import { validateEquipmentCreate, validateEquipmentUpdate } from './equipment.dto';
+import { requireSessionPermission } from './status-all-access';
 import { EquipmentService, EquipmentView } from './equipment.service';
 
 interface RequestLike {
@@ -56,17 +55,26 @@ export class EquipmentController {
   @Get()
   async list(@Query('status') status: string | undefined, @Req() request: RequestLike): Promise<EquipmentView[]> {
     if (status === 'all') {
-      await this.requirePermission(request, 'equipment:read');
+      await this.requireStatusAllAccess(request, 'equipment:read');
       return this.equipment.listAll();
     }
     return this.equipment.listActive();
   }
 
-  // Public; 404 NOT_FOUND if missing.
+  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 for anonymous;
+  // `?status=all` requires session + equipment:read to expose them.
   @Get(':id')
-  async get(@Param('id') id: string): Promise<EquipmentView> {
+  async get(
+    @Param('id') id: string,
+    @Query('status') status: string | undefined,
+    @Req() request: RequestLike,
+  ): Promise<EquipmentView> {
     const equipment = await this.equipment.get(id);
     if (!equipment) throw notFound('Equipment not found.');
+    if (equipment.status !== 'ACTIVE') {
+      if (status !== 'all') throw notFound('Equipment not found.');
+      await this.requireStatusAllAccess(request, 'equipment:read');
+    }
     return equipment;
   }
 
@@ -100,23 +108,13 @@ export class EquipmentController {
     if (!removed) throw notFound('Equipment not found.');
   }
 
-  // Manual session + permission check for `?status=all` on the public list
-  // route (a public GET cannot also carry unconditional guards).
-  private async requirePermission(request: RequestLike, code: string): Promise<void> {
-    const rawToken = parseCookieHeader(request.headers.cookie)[SESSION_COOKIE];
-    const session = rawToken ? await this.sessionService.validate(rawToken) : null;
-    if (!session) {
-      throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required.' });
-    }
-    const user = await this.prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { accountStatus: true },
+  // Manual session + permission check for `?status=all` on public reads (a
+  // public GET cannot also carry unconditional guards). Single shared helper.
+  private async requireStatusAllAccess(request: RequestLike, code: string): Promise<void> {
+    await requireSessionPermission(request, code, {
+      sessionService: this.sessionService,
+      rbacService: this.rbacService,
+      prisma: this.prisma,
     });
-    if (!user || user.accountStatus !== 'ACTIVE') {
-      throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required.' });
-    }
-    if (!(await this.rbacService.hasPermission(session.userId, code))) {
-      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You do not have permission to perform this action.' });
-    }
   }
 }

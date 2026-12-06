@@ -6,7 +6,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -16,18 +15,18 @@ import {
   Post,
   Query,
   Req,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { OriginGuard } from '../auth/origin.guard';
-import { SESSION_COOKIE, SessionService, parseCookieHeader } from '../auth/session.service';
+import { SessionService } from '../auth/session.service';
 import { SessionAuthGuard } from '../auth/session-auth.guard';
 import { PRISMA_CLIENT } from '../common/prisma-client.token';
 import { PermissionsGuard } from '../rbac/permissions.guard';
 import { RequirePermissions } from '../rbac/require-permissions.decorator';
 import { RbacService } from '../rbac/rbac.service';
 import { validateStudioCreate, validateStudioUpdate } from './studio.dto';
+import { requireSessionPermission } from './status-all-access';
 import { StudioService, StudioView } from './studio.service';
 
 interface RequestLike {
@@ -56,17 +55,26 @@ export class StudioController {
   @Get()
   async list(@Query('status') status: string | undefined, @Req() request: RequestLike): Promise<StudioView[]> {
     if (status === 'all') {
-      await this.requirePermission(request, 'studio:read');
+      await this.requireStatusAllAccess(request, 'studio:read');
       return this.studios.listAll();
     }
     return this.studios.listActive();
   }
 
-  // Public; 404 NOT_FOUND if missing.
+  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 for anonymous;
+  // `?status=all` requires session + studio:read to expose them.
   @Get(':id')
-  async get(@Param('id') id: string): Promise<StudioView> {
+  async get(
+    @Param('id') id: string,
+    @Query('status') status: string | undefined,
+    @Req() request: RequestLike,
+  ): Promise<StudioView> {
     const studio = await this.studios.get(id);
     if (!studio) throw notFound('Studio not found.');
+    if (studio.status !== 'ACTIVE') {
+      if (status !== 'all') throw notFound('Studio not found.');
+      await this.requireStatusAllAccess(request, 'studio:read');
+    }
     return studio;
   }
 
@@ -99,23 +107,13 @@ export class StudioController {
     await this.studios.deactivate(id);
   }
 
-  // Manual session + permission check for `?status=all` on the public list
-  // route (a public GET cannot also carry unconditional guards).
-  private async requirePermission(request: RequestLike, code: string): Promise<void> {
-    const rawToken = parseCookieHeader(request.headers.cookie)[SESSION_COOKIE];
-    const session = rawToken ? await this.sessionService.validate(rawToken) : null;
-    if (!session) {
-      throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required.' });
-    }
-    const user = await this.prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { accountStatus: true },
+  // Manual session + permission check for `?status=all` on public reads (a
+  // public GET cannot also carry unconditional guards). Single shared helper.
+  private async requireStatusAllAccess(request: RequestLike, code: string): Promise<void> {
+    await requireSessionPermission(request, code, {
+      sessionService: this.sessionService,
+      rbacService: this.rbacService,
+      prisma: this.prisma,
     });
-    if (!user || user.accountStatus !== 'ACTIVE') {
-      throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required.' });
-    }
-    if (!(await this.rbacService.hasPermission(session.userId, code))) {
-      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You do not have permission to perform this action.' });
-    }
   }
 }

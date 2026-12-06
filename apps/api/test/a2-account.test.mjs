@@ -155,8 +155,8 @@ test('A2-01 registration stores only hashes and verification is single-use (WF-1
   // covered by apps/api/test/a4-auth-session.test.mjs (A4-08).
   assert.deepEqual(
     methods,
-    ['@Post(', '@Post(', '@Post(', '@Post(', '@Get('],
-    'B3-INC-03 + MVP H1 A4: register/verify-email/login/logout POST + me GET are exposed',
+    ['@Post(', '@Post(', '@Post(', '@Post(', '@Post(', '@Post(', '@Post(', '@Get('],
+    'B3-INC-03 + MVP H1 A4 + H8 B1/B2: register/verify-email(+resend)/password(forgot+reset)/login/logout POST + me GET',
   );
   delivery.clear();
   const registration = await accounts.registerCustomer({
