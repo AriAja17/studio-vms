@@ -35,3 +35,7 @@ Garis potong: akhir H3 bila ketersediaan+harga belum selesai → hapus stok equi
 Catatan: `docs/spike/VMS_Stage2_DB09_DB10_Spike_Report_20261204.md` dan file di
 `docs/sources/` adalah bukti/arsip historis; status lama di dalamnya tidak
 ditulis ulang.
+
+## H2 follow-up (WF-21, 6 Des 2026)
+
+- H2 follow-up WF-21 (demo seed grants added): `apps/api/prisma/seed.mjs` upserts `role_permissions` untuk role demo (SUPER_ADMIN 8 + MANAGER 12 + STAFF 8 + CUSTOMER 10 = **38** total; no critical permissions; `RbacService.ensureSeed()` keeps zero grants); `SEED OK studios=3 equipment=5 users=4 grants=38`; bukti `evidence/19-a5-demo-role-grants.log`.

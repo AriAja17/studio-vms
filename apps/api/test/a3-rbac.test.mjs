@@ -3,7 +3,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import pg from 'pg';
@@ -248,7 +248,9 @@ test('A3-06 immediate effective-permission reflection after DB changes', async (
 test('A3-07 no controller or HTTP route added', async () => {
   const moduleSource = readFileSync(resolve(ROOT, 'apps/api/src/app.module.ts'), 'utf8');
   assert.equal(moduleSource.includes('Rbac'), false);
-  assert.equal(existsSync(resolve(ROOT, 'apps/api/src/rbac/rbac.controller.ts')), false);
+  // A4 (MVP H1, WF-19) registers an authenticated read-only RbacController for
+  // MVP scope; A3 itself adds no controller. Checks below prove no @Controller
+  // is added inside the A3 service/catalogue sources.
   for (const file of ['permission-catalog.ts', 'rbac.service.ts']) {
     const text = readFileSync(resolve(ROOT, 'apps/api/src/rbac', file), 'utf8');
     assert.equal(text.includes('@Controller'), false);

@@ -92,20 +92,36 @@ after(async () => {
   if (instance) await stopPostgres(instance);
 });
 
-test('A5-SEED-01 seed twice -> counts stable; no role_permissions; no passwords logged', async () => {
+// WF-21 demo role grants (seed.mjs DEMO_ROLE_GRANTS): exact expected counts.
+const EXPECTED_GRANTS = 38; // SUPER_ADMIN 8 + MANAGER 12 + STAFF 8 + CUSTOMER 10
+
+// Sorted permission codes granted to one role.
+async function rolePermissionCodes(roleCode) {
+  const role = await prisma.role.findUnique({ where: { code: roleCode }, select: { id: true } });
+  assert.ok(role, `role ${roleCode} must exist`);
+  const grants = await prisma.rolePermission.findMany({ where: { roleId: role.id }, select: { permissionId: true } });
+  if (grants.length === 0) return [];
+  const permissions = await prisma.permission.findMany({
+    where: { id: { in: grants.map((g) => g.permissionId) } },
+    select: { code: true },
+  });
+  return permissions.map((p) => p.code).sort();
+}
+
+test('A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwords logged', async () => {
   const url = urlFor(A5_DB);
 
   const out1 = runSeed(url);
   const after1 = await counts();
-  console.log(`PASS seed_run1 studios=${after1.studios} equipment=${after1.equipment} users=${after1.users} roles=${after1.roles} hours=${after1.hours} user_roles=${after1.userRoles}`);
+  console.log(`PASS seed_run1 studios=${after1.studios} equipment=${after1.equipment} users=${after1.users} roles=${after1.roles} hours=${after1.hours} user_roles=${after1.userRoles} role_permissions=${after1.rolePermissions}`);
 
   const out2 = runSeed(url);
   const after2 = await counts();
-  console.log(`PASS seed_run2 studios=${after2.studios} equipment=${after2.equipment} users=${after2.users} roles=${after2.roles} hours=${after2.hours} user_roles=${after2.userRoles}`);
+  console.log(`PASS seed_run2 studios=${after2.studios} equipment=${after2.equipment} users=${after2.users} roles=${after2.roles} hours=${after2.hours} user_roles=${after2.userRoles} role_permissions=${after2.rolePermissions}`);
 
-  // Summary line, no password anywhere in output.
-  assert.match(out1, /SEED OK studios=3 equipment=5 users=4/);
-  assert.match(out2, /SEED OK studios=3 equipment=5 users=4/);
+  // Summary line incl. real grant count, no password anywhere in output.
+  assert.match(out1, /SEED OK studios=3 equipment=5 users=4 grants=38/);
+  assert.match(out2, /SEED OK studios=3 equipment=5 users=4 grants=38/);
   assert.equal(out1.includes('Demo1234!'), false, 'no password in seed output');
   assert.equal(out2.includes('Demo1234!'), false, 'no password in seed output');
 
@@ -116,12 +132,35 @@ test('A5-SEED-01 seed twice -> counts stable; no role_permissions; no passwords 
   assert.equal(after1.roles, 4);
   assert.equal(after1.hours, 20); // Melodi 7 + Harmoni 7 + Ritme 6
   assert.equal(after1.userRoles, 4);
-  assert.equal(after1.rolePermissions, 0, 'no role_permissions grants');
+  assert.equal(after1.rolePermissions, EXPECTED_GRANTS, 'WF-21 demo role_permissions grants');
 
   // After run 2: unchanged (idempotent).
   assert.deepEqual(after2, after1);
   assert.equal(after2.hours, after1.hours, 'studio_operating_hours unchanged');
   assert.equal(after2.userRoles, after1.userRoles, 'user_roles unchanged');
+  assert.equal(
+    after2.rolePermissions,
+    after1.rolePermissions,
+    'role_permissions count unchanged after run 2 (no duplicates)',
+  );
+
+  // WF-21 specific grants per role.
+  const manager = await rolePermissionCodes('MANAGER');
+  assert.ok(manager.includes('studio:create'), 'MANAGER has studio:create');
+  assert.ok(manager.includes('equipment:manage'), 'MANAGER has equipment:manage');
+  assert.equal(manager.includes('role:manage'), false, 'MANAGER NOT role:manage');
+
+  const staff = await rolePermissionCodes('STAFF');
+  assert.ok(staff.includes('operations:checkin:validate'), 'STAFF has operations:checkin:validate');
+  assert.equal(staff.includes('equipment:manage'), false, 'STAFF NOT equipment:manage');
+
+  const customer = await rolePermissionCodes('CUSTOMER');
+  assert.ok(customer.includes('booking:cancel:own'), 'CUSTOMER has booking:cancel:own');
+  assert.equal(customer.includes('studio:create'), false, 'CUSTOMER NOT studio:create');
+
+  const superAdmin = await rolePermissionCodes('SUPER_ADMIN');
+  assert.ok(superAdmin.includes('role:read'), 'SUPER_ADMIN has role:read');
+  assert.equal(superAdmin.includes('role:manage'), false, 'SUPER_ADMIN NOT role:manage');
 
   // Demo users sanity (no secrets asserted).
   const roles = await prisma.role.findMany({ orderBy: { code: 'asc' }, select: { code: true, isBuiltin: true } });
@@ -139,5 +178,5 @@ test('A5-SEED-01 seed twice -> counts stable; no role_permissions; no passwords 
   assert.equal(monday.opensAt.toISOString().slice(11, 16), '09:00');
   assert.equal(monday.closesAt.toISOString().slice(11, 16), '21:00');
 
-  console.log('PASS A5-SEED-01 idempotent counts stable; no grants; no passwords in log');
+  console.log('PASS A5-SEED-01 idempotent counts stable; WF-21 grants; no passwords in log');
 });

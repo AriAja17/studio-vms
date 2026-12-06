@@ -1,7 +1,11 @@
 // A5 (MVP H2) demo seed. Idempotent: upsert everywhere, fixed UUIDs.
 // Run after build: node apps/api/prisma/seed.mjs
 // DATABASE_URL from environment or .env (root or apps/api); no dotenv dependency.
-// NO role_permissions grants are created. No passwords are ever logged.
+// WF-21 (Owner ACC 6 Des 2026): DEMO_ROLE_GRANTS upserts role_permissions for the
+// demo roles only (demo data; NOT a production role policy; no critical permission;
+// seed writes role_permissions directly without A3a audit, accepted for demo data
+// only). RbacService.ensureSeed() keeps creating ZERO grants. No passwords are
+// ever logged.
 //
 // Demo users (all password: Demo1234!)  <- comment only; never printed.
 //   superadmin@demo.vms.local -> SUPER_ADMIN
@@ -31,6 +35,10 @@ for (const candidate of [
 
 const { PrismaClient } = require('@prisma/client');
 const { PasswordService } = require('../dist/auth/password.service.js');
+const {
+  PERMISSION_CATALOG,
+  isCriticalPermissionCode,
+} = require('../dist/rbac/permission-catalog.js');
 
 const DEMO_PASSWORD = 'Demo1234!'; // applied to demo users; never printed
 
@@ -98,23 +106,142 @@ const DEMO_USERS = [
   { id: 'a5a00004-0000-4000-8000-000000000004', email: 'customer@demo.vms.local', fullName: 'Customer', role: 'CUSTOMER' },
 ];
 
+// WF-21 (Owner ACC 6 Des 2026): demo role grants for the seed only.
+// Role code -> permission codes. Permission codes must exist in
+// PERMISSION_CATALOG; unknown codes throw. NO critical permission
+// (role:manage, permission:manage, user:assign-role, user:deactivate,
+// user:reactivate, role:rollback) may be granted to any demo role.
+// RbacService.ensureSeed() keeps creating ZERO grants.
+const DEMO_ROLE_GRANTS = {
+  SUPER_ADMIN: [
+    'role:read',
+    'permission:read',
+    'studio:read',
+    'studio:create',
+    'studio:update',
+    'equipment:read',
+    'equipment:manage',
+    'audit:read',
+  ],
+  MANAGER: [
+    'studio:read',
+    'studio:create',
+    'studio:update',
+    'studio:hours:manage',
+    'studio:facility:manage',
+    'equipment:read',
+    'equipment:manage',
+    'booking:read-operational',
+    'booking:create:assisted',
+    'customer:lookup',
+    'reports:read:operational',
+    'role:read',
+  ],
+  STAFF: [
+    'studio:read',
+    'equipment:read',
+    'booking:read-operational',
+    'booking:create:assisted',
+    'customer:lookup',
+    'operations:checkin:validate',
+    'operations:equipment-handover',
+    'operations:damage:record',
+  ],
+  CUSTOMER: [
+    'account:read-own',
+    'booking:read-own',
+    'booking:cancel:own',
+    'order:create',
+    'order:read-own',
+    'payment:read-own',
+    'notification:read',
+    'availability:check',
+    'public:studio:read',
+    'equipment:read-public',
+  ],
+};
+
 // Postgres `time` without tz: local wall-clock on a fixed epoch date.
 function timeDate(hhmm) {
   const [hours, minutes] = hhmm.split(':').map(Number);
   return new Date(Date.UTC(1970, 0, 1, hours, minutes, 0, 0));
 }
 
+// Fail loudly on any grant that is not in the approved permission catalogue
+// or that names a critical permission (WF-21: no critical permission on any
+// demo role). Runs before any write.
+function assertDemoRoleGrantsValid() {
+  const catalogCodes = new Set(PERMISSION_CATALOG.map((p) => p.code));
+  for (const [roleCode, permissionCodes] of Object.entries(DEMO_ROLE_GRANTS)) {
+    if (!BUILTIN_ROLES.includes(roleCode)) {
+      throw new Error(`DEMO_ROLE_GRANTS: unknown role code: ${roleCode}`);
+    }
+    for (const permissionCode of permissionCodes) {
+      if (!catalogCodes.has(permissionCode)) {
+        throw new Error(
+          `DEMO_ROLE_GRANTS: permission code not in catalogue: ${permissionCode} (role ${roleCode})`,
+        );
+      }
+      if (isCriticalPermissionCode(permissionCode)) {
+        throw new Error(
+          `DEMO_ROLE_GRANTS: critical permission not allowed for demo role: ${permissionCode} (role ${roleCode})`,
+        );
+      }
+    }
+  }
+}
+
 async function main() {
   const prisma = new PrismaClient();
   const passwords = new PasswordService();
   try {
-    // Roles: upsert by code; no role_permissions grants.
+    assertDemoRoleGrantsValid();
+
+    // Roles: upsert by code.
     for (const code of BUILTIN_ROLES) {
       await prisma.role.upsert({
         where: { code },
         update: { name: code, isBuiltin: true },
         create: { id: ROLE_IDS[code], code, name: code, isBuiltin: true },
       });
+    }
+
+    // Permissions: upsert full approved catalogue (same fields as
+    // RbacService.ensureSeed(); ensureSeed itself keeps creating zero grants).
+    for (const seed of PERMISSION_CATALOG) {
+      const split = seed.code.lastIndexOf(':');
+      const resource = split >= 0 ? seed.code.slice(0, split) : seed.code;
+      const action = split >= 0 ? seed.code.slice(split + 1) : '';
+      await prisma.permission.upsert({
+        where: { code: seed.code },
+        update: { isCritical: seed.criticality === 'Critical', resource, action },
+        create: {
+          code: seed.code,
+          description: seed.canonicalCriticalName ?? null,
+          isCritical: seed.criticality === 'Critical',
+          resource,
+          action,
+        },
+      });
+    }
+
+    // WF-21: role_permissions grants for demo roles; idempotent upsert on
+    // composite id roleId_permissionId. No audit append (demo data only).
+    for (const [roleCode, permissionCodes] of Object.entries(DEMO_ROLE_GRANTS)) {
+      const role = await prisma.role.findUnique({ where: { code: roleCode }, select: { id: true } });
+      if (!role) throw new Error(`Role not seeded: ${roleCode}`);
+      for (const permissionCode of permissionCodes) {
+        const permission = await prisma.permission.findUnique({
+          where: { code: permissionCode },
+          select: { id: true },
+        });
+        if (!permission) throw new Error(`Permission not seeded: ${permissionCode}`);
+        await prisma.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
+          update: {},
+          create: { roleId: role.id, permissionId: permission.id },
+        });
+      }
     }
 
     // Studios: upsert by id; hours deleteMany + createMany (idempotent replace).
@@ -200,7 +327,10 @@ async function main() {
       });
     }
 
-    console.log('SEED OK studios=3 equipment=5 users=4');
+    const grants = await prisma.rolePermission.count();
+    console.log(
+      `SEED OK studios=${STUDIOS.length} equipment=${EQUIPMENT.length} users=${DEMO_USERS.length} grants=${grants}`,
+    );
   } finally {
     await prisma.$disconnect();
   }

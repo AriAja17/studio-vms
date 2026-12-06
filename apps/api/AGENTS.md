@@ -66,16 +66,19 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 - `docker-compose.mailpit.yml` (isolated) menjalankan Mailpit untuk dev/CI test:
   SMTP `127.0.0.1:1025`, Web UI/API `http://127.0.0.1:8025`, image pinned
   `axllent/mailpit:v1.34.1`, healthcheck `/mailpit readyz`, tanpa kredensial prod.
-- `prisma/seed.mjs` (A5, WF-20): seed demo idempotent (`node apps/api/prisma/seed.mjs`
+- `prisma/seed.mjs` (A5, WF-20 + WF-21): seed demo idempotent (`node apps/api/prisma/seed.mjs`
   setelah build; DATABASE_URL dari env/.env; `require('../dist/auth/password.service.js')`
-  untuk hashing; fixed UUID; upsert everywhere; empat role builtin **nol grant
-  `role_permissions`**; `studio_operating_hours` deleteMany+createMany; demo users
-  password `Demo1234!` hanya di komentar, tidak dilog; `SEED OK studios=3
-  equipment=5 users=4`).
+  untuk hashing; fixed UUID; upsert everywhere; empat role builtin; `studio_operating_hours`
+  deleteMany+createMany; demo users password `Demo1234!` hanya di komentar, tidak dilog;
+  `SEED OK studios=3 equipment=5 users=4 grants=38`). WF-21 (Owner ACC 6 Des 2026):
+  `DEMO_ROLE_GRANTS` upsert `role_permissions` demo per role (SUPER_ADMIN 8 + MANAGER 12 +
+  STAFF 8 + CUSTOMER 10 = 38; kode permission tidak dikenal throw; **no critical permission**;
+  tanpa audit A3a, diterima untuk data demo saja; bukan kebijakan role produksi);
+  `RbacService.ensureSeed()` **tetap nol grant**.
 - `test/a5-catalog-http.test.mjs` berisi 17 test HTTP A5 (Nest fakes, no DB) dan
   `test/a5-seed.test.mjs` berisi test seed idempotent (embedded Postgres fresh
   `vms_a5`, `prisma migrate deploy`, seed dua kali; 3 studio + 20 jam + 5 equipment
-  + 4 user + 4 role + 4 user_roles stabil, nol `role_permissions`).
+  + 4 user + 4 role + 4 user_roles stabil, WF-21 `role_permissions` 38 grant stabil/idempotent).
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).

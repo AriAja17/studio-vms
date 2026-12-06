@@ -1,0 +1,200 @@
+
+Evidence: WF-21 demo role permission grants (seed.mjs DEMO_ROLE_GRANTS)
+Branch agent/mvp; verbatim output; 2026-12-06 07:40:19 +07:00
+
+===== COMMAND: npm run build =====
+
+npm notice run studio-vms@0.0.0-spike build
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+===== EXIT CODE: 0 =====
+
+===== COMMAND: npm run typecheck =====
+
+npm notice run studio-vms@0.0.0-spike typecheck
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+===== EXIT CODE: 0 =====
+
+===== COMMAND: node --test apps/api/test/a5-seed.test.mjs =====
+
+2026-12-06 07:40:27.066 +07 [10116] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 07:40:27.071 +07 [10116] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 07:40:27.071 +07 [10116] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 07:40:27.149 +07 [17660] LOG:  database system was interrupted; last known up at 2026-12-06 07:39:42 +07
+
+2026-12-06 07:40:27.648 +07 [17660] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 07:40:27.652 +07 [17660] LOG:  redo starts at 0/39F61FC8
+
+2026-12-06 07:40:27.653 +07 [17660] WARNING:  could not open directory "base/909312": No such file or directory
+2026-12-06 07:40:27.653 +07 [17660] CONTEXT:  WAL redo at 0/39F620B8 for Database/DROP: dir 1663/909312
+
+2026-12-06 07:40:27.653 +07 [17660] WARNING:  some useless files may be left behind in old database directory "base/909312"
+2026-12-06 07:40:27.653 +07 [17660] CONTEXT:  WAL redo at 0/39F620B8 for Database/DROP: dir 1663/909312
+
+2026-12-06 07:40:27.654 +07 [17660] LOG:  invalid record length at 0/39F62148: expected at least 24, got 0
+
+2026-12-06 07:40:27.654 +07 [17660] LOG:  redo done at 0/39F620E0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 07:40:27.668 +07 [13864] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 07:40:27.680 +07 [13864] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.002 s, total=0.022 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/39F62148, redo lsn=0/39F62148
+
+2026-12-06 07:40:27.718 +07 [10116] LOG:  database system is ready to accept connections
+
+PASS seed_run1 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4 role_permissions=38
+PASS seed_run2 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4 role_permissions=38
+PASS A5-SEED-01 idempotent counts stable; WF-21 grants; no passwords in log
+✔ A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwords logged (4426.4829ms)
+2026-12-06 07:40:31.435 +07 [13864] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 07:40:31.451 +07 [13864] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.004 s, sync=0.003 s, total=0.016 s; sync files=4, longest=0.001 s, average=0.001 s; distance=6078 kB, estimate=6078 kB; lsn=0/3A551B80, redo lsn=0/3A551B28
+
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4899.8615
+===== EXIT CODE: 0 =====
+
+===== COMMAND: node --test apps/api/test/a3-rbac.test.mjs =====
+
+2026-12-06 07:40:32.090 +07 [16884] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 07:40:32.095 +07 [16884] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 07:40:32.095 +07 [16884] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 07:40:32.279 +07 [9272] LOG:  database system was interrupted; last known up at 2026-12-06 07:40:31 +07
+
+2026-12-06 07:40:32.763 +07 [9272] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 07:40:32.767 +07 [9272] LOG:  redo starts at 0/3A551B28
+
+2026-12-06 07:40:32.768 +07 [9272] WARNING:  could not open directory "base/917504": No such file or directory
+2026-12-06 07:40:32.768 +07 [9272] CONTEXT:  WAL redo at 0/3A551C00 for Database/DROP: dir 1663/917504
+
+2026-12-06 07:40:32.768 +07 [9272] WARNING:  some useless files may be left behind in old database directory "base/917504"
+2026-12-06 07:40:32.768 +07 [9272] CONTEXT:  WAL redo at 0/3A551C00 for Database/DROP: dir 1663/917504
+
+2026-12-06 07:40:32.769 +07 [9272] LOG:  invalid record length at 0/3A551C90: expected at least 24, got 0
+
+2026-12-06 07:40:32.769 +07 [9272] LOG:  redo done at 0/3A551C28 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.00 s
+
+2026-12-06 07:40:32.781 +07 [14920] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 07:40:32.793 +07 [14920] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.021 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/3A551C90, redo lsn=0/3A551C90
+
+2026-12-06 07:40:32.806 +07 [16884] LOG:  database system is ready to accept connections
+
+A3_SEED roles=4 permissions=63 grants=0
+✔ A3-01 idempotent seed without invented grants (3734.2577ms)
+✔ A3-02 multiple roles produce additive permissions, no deny override (33.0614ms)
+✔ A3-03 no direct User-to-Permission assignment path (2.6693ms)
+✔ A3-04 restricted delegation denial (50.9781ms)
+✔ A3-05 last-admin protection is a dry-run policy (101.5181ms)
+✔ A3-06 immediate effective-permission reflection after DB changes (28.982ms)
+✔ A3-07 no controller or HTTP route added (0.9254ms)
+✔ A3-08 critical mutations fail closed (5.1375ms)
+✔ A3-09 archived roles and revoked assignments yield no effective permissions (21.3546ms)
+2026-12-06 07:40:36.126 +07 [14920] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 07:40:36.144 +07 [14920] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.006 s, total=0.018 s; sync files=4, longest=0.002 s, average=0.002 s; distance=6057 kB, estimate=6057 kB; lsn=0/3AB3C168, redo lsn=0/3AB3C110
+
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4566.3738
+===== EXIT CODE: 0 =====
+
+===== COMMAND: node --test apps/api/test/a5-catalog-http.test.mjs =====
+
+A5-01 PASS anonymous_active_only=true
+✔ A5-01 GET /studios anonymous returns only active (listActive; inactive never returned) (235.5628ms)
+A5-02 PASS anonymous_status_all=401
+✔ A5-02 GET /studios anonymous ?status=all -> 401 (session required); listAll not called (4.9827ms)
+A5-02b PASS status_all_with_permission=listAll
+✔ A5-02b GET /studios ?status=all with session + studio:read -> listAll (4.1721ms)
+A5-02c PASS status_all_without_permission=403
+✔ A5-02c GET /studios ?status=all with session but without studio:read -> 403 (4.3019ms)
+A5-03 PASS create_no_cookie=401
+✔ A5-03 POST /studios without cookie -> 401 UNAUTHENTICATED (37.7821ms)
+A5-04 PASS create_without_permission=403
+✔ A5-04 POST /studios with session but without studio:create -> 403 FORBIDDEN (3.102ms)
+A5-05 PASS create=201 hourlyRate_bigint=true
+✔ A5-05 POST /studios with studio:create -> 201; service receives parsed input (hourlyRate BigInt) (4.0194ms)
+A5-05b PASS numeric_string_rate_to_bigint=true
+✔ A5-05b POST /studios accepts numeric-string hourlyRate, converts to BigInt (3.5065ms)
+A5-06 PASS empty_name=400 service_not_called=true
+✔ A5-06 POST /studios invalid body (empty name) -> 400 INVALID_REQUEST; service not called (3.229ms)
+A5-07 PASS day7=400 opens_at_gte_closes_at=400
+✔ A5-07 POST /studios invalid hours (day 7; opensAt >= closesAt) -> 400 (36.5984ms)
+A5-08 PASS unknown_property=400
+✔ A5-08 POST /studios unknown property -> 400 (4.6507ms)
+A5-09 PASS patch_missing=404
+✔ A5-09 PATCH /studios/:id missing -> 404 NOT_FOUND (4.7984ms)
+A5-10 PASS delete_studio=204 deactivate_called=true
+✔ A5-10 DELETE /studios/:id with studio:update -> 204; deactivate called (14.4591ms)
+A5-11 PASS equipment_perm=403 create=201 qty0=400 rate-1=400
+✔ A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; invalid (qty 0, rate -1) -> 400 (63.5802ms)
+A5-11b PASS equipment_active_only=true status_all_guarded=true
+✔ A5-11b GET /equipment anonymous active-only; ?status=all requires equipment:read (29.2448ms)
+A5-12 PASS delete_equipment=204
+✔ A5-12 DELETE /equipment/:id -> 204 (hard delete; equipment:manage) (14.8215ms)
+A5-13 PASS csrf_origin_mismatch=403
+✔ A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (31.3382ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1463.4405
+===== EXIT CODE: 0 =====
+
+===== COMMAND: node --test apps/api/test/a4-auth-session.test.mjs =====
+
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (243.9071ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (7.1437ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (4.6788ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (19.4948ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (19.8282ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (8.472ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (47.8981ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (45.7979ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (15.1854ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (3.9202ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1364.1992
+===== EXIT CODE: 0 =====
+
