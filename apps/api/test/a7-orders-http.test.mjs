@@ -111,6 +111,7 @@ test('A7-01 no session -> 401 UNAUTHENTICATED', async () => {
   const { res, json } = await request({ body: VALID_BODY, idempotencyKey: 'k1' });
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
 });
 
 test('A7-02 session without order:create -> 403 FORBIDDEN', async () => {
@@ -119,6 +120,7 @@ test('A7-02 session without order:create -> 403 FORBIDDEN', async () => {
   const { res, json } = await request({ body: VALID_BODY, cookie, idempotencyKey: 'k1' });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
   fakeRbac.granted = new Set(['order:create']);
 });
 
@@ -127,6 +129,7 @@ test('A7-03 missing Idempotency-Key -> 400 IDEMPOTENCY_KEY_REQUIRED', async () =
   const { res, json } = await request({ body: VALID_BODY, cookie });
   assert.equal(res.status, 400);
   assert.equal(json.error.code, 'IDEMPOTENCY_KEY_REQUIRED');
+  assertTraceId(json);
 });
 
 test('A7-04 invalid body -> 400 INVALID_REQUEST', async () => {
@@ -134,14 +137,18 @@ test('A7-04 invalid body -> 400 INVALID_REQUEST', async () => {
   // missing studioId
   let r = await request({ body: { startsAt: VALID_BODY.startsAt, durationHours: 2 }, cookie, idempotencyKey: 'k' });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   // duration 0
   r = await request({ body: { ...VALID_BODY, durationHours: 0 }, cookie, idempotencyKey: 'k' });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   // bad equipment
   r = await request({ body: { ...VALID_BODY, equipment: [{ equipmentId: 'not-a-uuid', quantity: 1 }] }, cookie, idempotencyKey: 'k' });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   r = await request({ body: { ...VALID_BODY, equipment: [{ equipmentId: STUDIO_ID, quantity: 0 }] }, cookie, idempotencyKey: 'k' });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
 });
 
 test('A7-05 mismatched Origin -> 403 CSRF_ORIGIN_REJECTED', async () => {
@@ -149,6 +156,7 @@ test('A7-05 mismatched Origin -> 403 CSRF_ORIGIN_REJECTED', async () => {
   const { res, json } = await request({ body: VALID_BODY, cookie, idempotencyKey: 'k', origin: 'http://evil.example' });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(json);
 });
 
 test('A7-06 success -> 201 with dpAmount + dpDeadlineAt; customerId from session; key from header', async () => {
@@ -178,3 +186,10 @@ test('A7-07 replay: service returns stored status 200 -> controller returns 200 
   assert.deepEqual(json, stored);
   fakeOrders.result = null;
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}

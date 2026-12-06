@@ -27,9 +27,12 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   Rp50.000 `DP_CONFIG_INVALID`, `STUDIO_RATE_NOT_CONFIGURED`, `IDR`,
   preview-only **tanpa** `price_snapshots`/`orders`/`child_bookings`,
   `pricing.controller.ts` `POST /quotes`, public; hanya lingkup MVP).
-- Modul MVP `openapi/` (A6, WF-22): `openapi-v0.ts` (OpenAPI 3.0.3 hand-written,
-  `ErrorEnvelope`), `openapi.controller.ts` `GET /docs` (Swagger UI 5 +
-  noscript) + `GET /docs/openapi.json`; registered in `AuthModule`; tanpa dependency baru.
+- Modul MVP `openapi/` (A6, WF-22 + A10 MVP H7): `openapi-v0.ts` (OpenAPI 3.0.3
+  hand-written, **final MVP v0 `version 0.2.0`**, `ErrorEnvelope` **traceId required**,
+  schemas `OrderResponse`/`QuoteResponse`/`AvailabilityResponse`/`BookingView`/`PaymentInitiateResponse`,
+  semua path+method di list WF-26 incl `/docs` + `/docs/openapi.json`),
+  `openapi.controller.ts` `GET /docs` (Swagger UI 5 + noscript) + `GET /docs/openapi.json`;
+  registered in `AuthModule`; tanpa dependency baru.
 - Modul MVP `orders/` (A7, MVP H4, WF-18/WF-23): `orders.dto.ts`
   (`validateCreateOrderBody`, `validateIdempotencyKey`), `orders.service.ts`
   (`OrdersService.createOrder` atomic `prisma.$transaction`: idempotency replay
@@ -97,7 +100,11 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   simplification; production uses checkin/checkout-specific permissions**)
   400 `INVALID_REQUEST`, registered in `AuthModule`; tanpa dependency baru).
 - `apps/api/src/common/http-error.ts` `HttpError` (status, code, message,
-  details?) mapped in `HttpErrorFilter` `{ error: { code, message, details? } }`.
+  details?) mapped in `HttpErrorFilter` `{ error: { code, message, traceId, details? } }`.
+  A10 (MVP H7): **uniform error envelope with `traceId`**; `traceId` = incoming
+  `x-request-id` header when non-empty printable string (max 100 chars) else
+  `randomUUID()`; `x-request-id` response header set to same value; status/code
+  mapping unchanged; never stack traces.
 - `PricingService.computeQuote` static alias of pure `computeQuote`;
   `AvailabilityService` accepts `PrismaClient | Prisma.TransactionClient`.
 - `prisma/schema.prisma` memodelkan tabel spike `resource_reservations`,
@@ -161,10 +168,10 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   SMTP `127.0.0.1:1025`, Web UI/API `http://127.0.0.1:8025`, image pinned
   `axllent/mailpit:v1.34.1`, healthcheck `/mailpit readyz`, tanpa kredensial prod.
 - `prisma/seed.mjs` (A5, WF-20 + WF-21): seed demo idempotent (`node apps/api/prisma/seed.mjs`
-  setelah build; DATABASE_URL dari env/.env; `require('../dist/auth/password.service.js')`
+  setelah build (fallback TypeScript source bila dist belum ada); DATABASE_URL dari env/.env; `PasswordService` (dist `auth/password.service.js`, fallback `src/auth/password.service.ts`)
   untuk hashing; fixed UUID; upsert everywhere; empat role builtin; `studio_operating_hours`
   deleteMany+createMany; demo users password `Demo1234!` hanya di komentar, tidak dilog;
-  `SEED OK studios=3 equipment=5 users=4 grants=38`). WF-21 (Owner ACC 6 Des 2026):
+  `SEED OK studios=3 equipment=5 users=4 grants=38 bookings=4`). WF-21 (Owner ACC 6 Des 2026):
   `DEMO_ROLE_GRANTS` upsert `role_permissions` demo per role (SUPER_ADMIN 8 + MANAGER 12 +
   STAFF 8 + CUSTOMER 10 = 38; kode permission tidak dikenal throw; **no critical permission**;
   tanpa audit A3a, diterima untuk data demo saja; bukan kebijakan role produksi);
@@ -172,10 +179,12 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 - `test/a5-catalog-http.test.mjs` berisi 17 test HTTP A5 (Nest fakes, no DB) dan
   `test/a5-seed.test.mjs` berisi test seed idempotent (embedded Postgres fresh
   `vms_a5`, `prisma migrate deploy`, seed dua kali; 3 studio + 20 jam + 5 equipment
-  + 4 user + 4 role + 4 user_roles stabil, WF-21 `role_permissions` 38 grant stabil/idempotent).
+  + 4 user + 4 role + 4 user_roles stabil, WF-21 `role_permissions` 38 grant stabil/idempotent;
+  A10 `bookings=4` demo bookings + snapshot/line/reservation/payment stabil, `SEED OK ... bookings=4`).
 - `test/a6-availability-pricing.test.mjs` berisi test HTTP A6 H3 availability +
   quote (Nest fakes, no DB; CLOCK deterministik; 19 test di tree ini) dan
-  `test/a6-openapi.test.mjs` berisi 5 test OpenAPI v0 (dokumen + `/docs`).
+  `test/a6-openapi.test.mjs` berisi 5 test OpenAPI v0 (dokumen + `/docs`;
+  A10 diperluas: version `0.2.0`, semua path+method, `ErrorEnvelope` requires `traceId`, schema baru).
 - `test/a7-orders-http.test.mjs` berisi 7 test HTTP A7 H4 `POST /orders`
   (Nest fakes, no DB) dan `test/a7-orders-booking.test.mjs` berisi 8 test
   embedded Postgres `vms_a7` (`prisma migrate deploy`, real Prisma + services;
@@ -200,6 +209,14 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   unchanged, `CONFIRMED->CHECKED_IN->COMPLETED` persisted order sinkron,
   list filtering); regression A8 14/14 + A7 10/10 + A4 10/10; bukti
   `evidence/23-a9-bookings.log`.
+- **A10 (MVP H7)**: `test/a10-error-envelope.test.mjs` (Nest fakes; 400/401/403/404/409/422;
+  exact `{error:{code,message,traceId}}` + optional `details`; `x-request-id` header==traceId;
+  two requests different traceIds; provided `x-request-id` echoed; no stack) +
+  `test/a10-main-flow.test.mjs` (embedded Postgres `vms_a10`, `prisma migrate deploy`, real Prisma +
+  services + `SimulatedPaymentGateway` + fake token delivery; fixed `CLOCK`; register->verify->login->
+  session->listActive->availability->createOrder 201->initiate->HMAC webhook SUCCEEDED->CONFIRMED->
+  staff CHECKED_IN->COMPLETED; cleanup postgres + restore env); regresi semua test error-body
+  ditambah `assertTraceId`; bukti `evidence/24-a10-main-flow.log`.
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).

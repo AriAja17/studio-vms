@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -178,13 +178,20 @@ after(async () => {
   if (instance) await stopPostgres(instance);
 });
 
-test('A3A-01 fresh deploy creates the audit table, columns, index and five migrations', async () => {
+test('A3A-01 fresh deploy creates the audit table, columns, index and all on-disk migrations', async () => {
   const pool = new pg.Pool({ connectionString: urlFor(AUDIT_DB), max: 4 });
   const migrations = await pool.query(
     'SELECT migration_name FROM _prisma_migrations ORDER BY migration_name',
   );
-  assert.equal(migrations.rowCount, 5);
-  assert.equal(migrations.rows[4].migration_name, '20261205030000_a3a_audit_minimum');
+  // Every migration directory on disk is applied (no hardcoded count).
+  const onDiskMigrations = readdirSync(MIGRATIONS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const appliedMigrations = migrations.rows.map((row) => row.migration_name).sort();
+  assert.equal(migrations.rowCount, onDiskMigrations.length);
+  assert.deepEqual(appliedMigrations, onDiskMigrations);
+  assert.ok(appliedMigrations.includes('20261205030000_a3a_audit_minimum'), '20261205030000_a3a_audit_minimum applied');
 
   const columns = await pool.query(
     `SELECT column_name, data_type, is_nullable FROM information_schema.columns

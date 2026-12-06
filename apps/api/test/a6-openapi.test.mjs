@@ -23,8 +23,29 @@ const REQUIRED_PATHS = {
   '/quotes': ['post'],
   '/equipment': ['get', 'post'],
   '/equipment/{id}': ['get', 'patch', 'delete'],
+  '/orders': ['post'],
+  '/orders/{id}': ['get'],
+  '/orders/{id}/payments/initiate': ['post'],
+  '/webhooks/payments': ['post'],
+  '/me/bookings': ['get'],
+  '/bookings': ['get'],
+  '/bookings/{id}': ['get'],
+  '/bookings/{id}/cancel': ['post'],
+  '/bookings/{id}/status': ['patch'],
   '/rbac/roles': ['get'],
+  '/docs': ['get'],
+  '/docs/openapi.json': ['get'],
 };
+
+// Schemas required by A10 (MVP H7) final OpenAPI v0.
+const REQUIRED_SCHEMAS = [
+  'ErrorEnvelope',
+  'OrderResponse',
+  'QuoteResponse',
+  'AvailabilityResponse',
+  'BookingView',
+  'PaymentInitiateResponse',
+];
 
 const METHODS = ['get', 'post', 'patch', 'delete', 'put'];
 
@@ -60,13 +81,19 @@ test('A6-OPENAPI-01 document has openapi 3.0.x, info.title, ErrorEnvelope schema
   assert.equal(typeof openApiV0.openapi, 'string');
   assert.ok(openApiV0.openapi.startsWith('3.0'), `openapi=${openApiV0.openapi}`);
   assert.equal(openApiV0.info.title, 'Studio VMS API');
-  assert.equal(openApiV0.info.version, '0.1.0');
+  assert.equal(openApiV0.info.version, '0.2.0');
   assert.ok(Array.isArray(openApiV0.servers) && openApiV0.servers[0].url === '/');
   assert.ok(openApiV0.components.schemas.ErrorEnvelope, 'components.schemas.ErrorEnvelope present');
   const env = openApiV0.components.schemas.ErrorEnvelope;
   assert.ok(env.properties.error.properties.code, 'error.code');
   assert.ok(env.properties.error.properties.message, 'error.message');
-  console.log('A6-OPENAPI-01 PASS openapi3_info_title=true error_envelope=true');
+  assert.ok(env.properties.error.properties.traceId, 'error.traceId');
+  assert.ok((env.properties.error.required ?? []).includes('traceId'), 'error.traceId required');
+  // A10 (MVP H7): required schemas.
+  for (const schema of REQUIRED_SCHEMAS) {
+    assert.ok(openApiV0.components.schemas[schema], `components.schemas.${schema} present`);
+  }
+  console.log('A6-OPENAPI-01 PASS openapi3_info_title=true error_envelope=true traceId=true schemas=true');
 });
 
 test('A6-OPENAPI-02 all required paths present with expected methods', () => {

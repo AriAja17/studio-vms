@@ -1,7 +1,7 @@
 // A7 (MVP H4) POST /orders. Origin CSRF + session auth + `order:create`.
 // `Idempotency-Key` required -> 400 IDEMPOTENCY_KEY_REQUIRED; body invalid ->
 // 400 INVALID_REQUEST; returns 201 (or stored status on replay); error
-// envelope `{ error: { code, message } }`.
+// envelope `{ error: { code, message, traceId, details? } }`.
 // A8 (MVP H5): GET /orders/:id session; owner or `booking:read-operational`;
 // lazy expiry first; 404 otherwise.
 import { BadRequestException, Body, Controller, Get, Headers, Param, Post, Req, Res, UseGuards } from '@nestjs/common';

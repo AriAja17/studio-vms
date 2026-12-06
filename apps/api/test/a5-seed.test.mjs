@@ -69,6 +69,11 @@ async function counts() {
     hours: await prisma.studioOperatingHour.count(),
     userRoles: await prisma.userRole.count(),
     rolePermissions: await prisma.rolePermission.count(),
+    orders: await prisma.order.count(),
+    childBookings: await prisma.childBooking.count(),
+    priceSnapshots: await prisma.priceSnapshot.count(),
+    reservations: await prisma.resourceReservation.count(),
+    paymentAttempts: await prisma.paymentAttempt.count(),
   };
 }
 
@@ -120,8 +125,8 @@ test('A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwor
   console.log(`PASS seed_run2 studios=${after2.studios} equipment=${after2.equipment} users=${after2.users} roles=${after2.roles} hours=${after2.hours} user_roles=${after2.userRoles} role_permissions=${after2.rolePermissions}`);
 
   // Summary line incl. real grant count, no password anywhere in output.
-  assert.match(out1, /SEED OK studios=3 equipment=5 users=4 grants=38/);
-  assert.match(out2, /SEED OK studios=3 equipment=5 users=4 grants=38/);
+  assert.match(out1, /SEED OK studios=3 equipment=5 users=4 grants=38 bookings=4/);
+  assert.match(out2, /SEED OK studios=3 equipment=5 users=4 grants=38 bookings=4/);
   assert.equal(out1.includes('Demo1234!'), false, 'no password in seed output');
   assert.equal(out2.includes('Demo1234!'), false, 'no password in seed output');
 
@@ -133,6 +138,13 @@ test('A5-SEED-01 seed twice -> counts stable; WF-21 demo role grants; no passwor
   assert.equal(after1.hours, 20); // Melodi 7 + Harmoni 7 + Ritme 6
   assert.equal(after1.userRoles, 4);
   assert.equal(after1.rolePermissions, EXPECTED_GRANTS, 'WF-21 demo role_permissions grants');
+
+  // A10 (MVP H7): demo bookings for demo customer (fixed UUIDs; no PENDING_PAYMENT).
+  assert.equal(after1.orders, 4, '4 demo orders');
+  assert.equal(after1.childBookings, 4, '4 demo child bookings');
+  assert.equal(after1.priceSnapshots, 4, '4 price snapshots');
+  assert.equal(after1.reservations, 4, '4 reservations (recreated per run)');
+  assert.equal(after1.paymentAttempts, 4, '4 payment attempts');
 
   // After run 2: unchanged (idempotent).
   assert.deepEqual(after2, after1);

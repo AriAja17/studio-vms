@@ -34,11 +34,21 @@ for (const candidate of [
 }
 
 const { PrismaClient } = require('@prisma/client');
-const { PasswordService } = require('../dist/auth/password.service.js');
+// Prefer built output; fall back to TypeScript source (Node native type stripping)
+// so `node apps/api/prisma/seed.mjs` works before `npm run build`.
+function requireAny(candidates) {
+  let lastError;
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch (error) { lastError = error; }
+  }
+  throw lastError;
+}
+
+const { PasswordService } = requireAny(['../dist/auth/password.service.js', '../src/auth/password.service.ts']);
 const {
   PERMISSION_CATALOG,
   isCriticalPermissionCode,
-} = require('../dist/rbac/permission-catalog.js');
+} = requireAny(['../dist/rbac/permission-catalog.js', '../src/rbac/permission-catalog.ts']);
 
 const DEMO_PASSWORD = 'Demo1234!'; // applied to demo users; never printed
 
@@ -160,6 +170,217 @@ const DEMO_ROLE_GRANTS = {
     'equipment:read-public',
   ],
 };
+
+// --- demo bookings (A10, MVP H7) --------------------------------------------
+// Four demo bookings for the demo customer (customer@demo.vms.local), fixed
+// UUIDs, idempotent. Relative local days in APP_TIMEZONE (default Asia/Jakarta).
+// No PENDING_PAYMENT order is created for the demo customer (one-pending rule).
+
+const DEMO_CUSTOMER_ID = 'a5a00004-0000-4000-8000-000000000004';
+const CURRENCY_IDR = 'IDR';
+const CHANNEL_ONLINE = 'ONLINE';
+const DP_FIXED_AMOUNT = 50000n;
+const SIMULATED_PROVIDER = 'SIMULATED';
+
+function seedTimeZone() {
+  const raw = process.env.APP_TIMEZONE;
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : 'Asia/Jakarta';
+}
+
+function localPartsInTz(date, timeZone) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const parts = fmt.formatToParts(date);
+  const get = (type) => Number(parts.find((p) => p.type === type)?.value ?? '0');
+  let hour = get('hour');
+  hour %= 24;
+  return { year: get('year'), month: get('month'), day: get('day'), hour, minute: get('minute') };
+}
+
+// UTC instant whose local wall-clock in `timeZone` equals the given parts.
+function zonedLocalToUtc(parts, timeZone) {
+  const target = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, 0);
+  let ts = target;
+  for (let i = 0; i < 4; i += 1) {
+    const local = localPartsInTz(new Date(ts), timeZone);
+    const localAsUtc = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, 0);
+    const diff = target - localAsUtc;
+    if (diff === 0) break;
+    ts += diff;
+  }
+  return new Date(ts);
+}
+
+function shiftLocalDay(parts, delta) {
+  const d = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + delta, 0, 0, 0));
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
+function localAt(dayParts, hour, minute, timeZone) {
+  return zonedLocalToUtc({ ...dayParts, hour, minute }, timeZone);
+}
+
+// Upsert order + child booking + price snapshot + studio line + reservations +
+// payment attempt for one demo booking. Fixed ids; reservations recreated.
+async function upsertDemoBooking(prisma, booking) {
+  const {
+    orderId, childBookingId, snapshotId, snapshotLineId, paymentId, reservationId,
+    studioId, studioName, hourlyRate, durationHours, startsAt, status, reservationStatus,
+    paid, cancelledAt, cancelNote,
+  } = booking;
+
+  const endsAt = new Date(startsAt.getTime() + durationHours * 3_600_000);
+  const totalAmount = hourlyRate * BigInt(durationHours);
+  const dpAmount = DP_FIXED_AMOUNT < totalAmount ? DP_FIXED_AMOUNT : totalAmount;
+  const submittedAt = new Date(startsAt.getTime() - 2 * 3_600_000);
+  const dpDeadlineAt = new Date(submittedAt.getTime() + 30 * 60_000);
+  const orderData = {
+    customerId: DEMO_CUSTOMER_ID,
+    channel: CHANNEL_ONLINE,
+    status,
+    submittedAt,
+    dpDeadlineAt,
+    currency: CURRENCY_IDR,
+  };
+
+  await prisma.order.upsert({ where: { id: orderId }, update: orderData, create: { id: orderId, ...orderData } });
+
+  const childData = {
+    orderId,
+    studioId,
+    startsAt,
+    endsAt,
+    durationHours,
+    status,
+    confirmedAt: paid ? submittedAt : null,
+    cancelledAt: cancelledAt ?? null,
+    cancelNote: cancelNote ?? null,
+  };
+  await prisma.childBooking.upsert({ where: { id: childBookingId }, update: childData, create: { id: childBookingId, ...childData } });
+
+  const snapshotData = {
+    childBookingId,
+    snapshotNo: 1,
+    studioSubtotal: totalAmount,
+    equipmentSubtotal: 0n,
+    taxAmount: 0n,
+    serviceFeeAmount: 0n,
+    gatewayFeeAmount: 0n,
+    totalAmount,
+    currency: CURRENCY_IDR,
+  };
+  await prisma.priceSnapshot.upsert({ where: { id: snapshotId }, update: snapshotData, create: { id: snapshotId, ...snapshotData } });
+
+  const lineData = {
+    snapshotId,
+    lineType: 'STUDIO',
+    sourceId: studioId,
+    description: studioName,
+    quantity: durationHours,
+    unitPrice: hourlyRate,
+    lineAmount: totalAmount,
+  };
+  await prisma.priceSnapshotLine.upsert({ where: { id: snapshotLineId }, update: lineData, create: { id: snapshotLineId, ...lineData } });
+  await prisma.childBooking.update({ where: { id: childBookingId }, data: { activePriceSnapshotId: snapshotId } });
+
+  // Reservations: idempotent replace (deleteMany by order_id then create).
+  await prisma.resourceReservation.deleteMany({ where: { orderId } });
+  await prisma.resourceReservation.create({
+    data: {
+      id: reservationId,
+      resourceType: 'STUDIO',
+      studioId,
+      customerId: DEMO_CUSTOMER_ID,
+      orderId,
+      childBookingId,
+      status: reservationStatus,
+      startsAt,
+      endsAt,
+      quantity: null,
+    },
+  });
+
+  // Payment attempt (SUCCEEDED for paid ones).
+  const providerRef = `sim_${paymentId}`;
+  const paymentData = {
+    orderId,
+    provider: SIMULATED_PROVIDER,
+    providerRef,
+    amount: dpAmount,
+    status: 'SUCCEEDED',
+    checkoutUrl: `https://sim.payments.local/checkout/${providerRef}`,
+    paidAt: paid ? submittedAt : null,
+    expiresAt: dpDeadlineAt,
+  };
+  await prisma.paymentAttempt.upsert({ where: { id: paymentId }, update: paymentData, create: { id: paymentId, ...paymentData } });
+}
+
+async function seedDemoBookings(prisma) {
+  const timeZone = seedTimeZone();
+  const todayLocal = localPartsInTz(new Date(), timeZone);
+  const tomorrow = shiftLocalDay(todayLocal, 1);
+  const yesterday = shiftLocalDay(todayLocal, -1);
+  const now = new Date();
+
+  const bookings = [
+    {
+      // CONFIRMED: tomorrow 10:00 local, Studio Melodi, 2h
+      orderId: 'a5a00005-0000-4000-8000-000000000001',
+      childBookingId: 'a5a00006-0000-4000-8000-000000000001',
+      snapshotId: 'a5a00007-0000-4000-8000-000000000001',
+      snapshotLineId: 'a5a00008-0000-4000-8000-000000000001',
+      paymentId: 'a5a00009-0000-4000-8000-000000000001',
+      reservationId: 'a5a0000a-0000-4000-8000-000000000001',
+      studioId: STUDIO_MELODI_ID, studioName: 'Studio Melodi', hourlyRate: 150000n,
+      durationHours: 2, startsAt: localAt(tomorrow, 10, 0, timeZone),
+      status: 'CONFIRMED', reservationStatus: 'CONFIRMED', paid: true,
+    },
+    {
+      // CHECKED_IN: today 09:00 local, Studio Harmoni, 1h
+      orderId: 'a5a00005-0000-4000-8000-000000000002',
+      childBookingId: 'a5a00006-0000-4000-8000-000000000002',
+      snapshotId: 'a5a00007-0000-4000-8000-000000000002',
+      snapshotLineId: 'a5a00008-0000-4000-8000-000000000002',
+      paymentId: 'a5a00009-0000-4000-8000-000000000002',
+      reservationId: 'a5a0000a-0000-4000-8000-000000000002',
+      studioId: STUDIO_HARMONI_ID, studioName: 'Studio Harmoni', hourlyRate: 200000n,
+      durationHours: 1, startsAt: localAt(todayLocal, 9, 0, timeZone),
+      status: 'CHECKED_IN', reservationStatus: 'CONFIRMED', paid: true,
+    },
+    {
+      // COMPLETED: yesterday 14:00 local, Studio Melodi, 2h
+      orderId: 'a5a00005-0000-4000-8000-000000000003',
+      childBookingId: 'a5a00006-0000-4000-8000-000000000003',
+      snapshotId: 'a5a00007-0000-4000-8000-000000000003',
+      snapshotLineId: 'a5a00008-0000-4000-8000-000000000003',
+      paymentId: 'a5a00009-0000-4000-8000-000000000003',
+      reservationId: 'a5a0000a-0000-4000-8000-000000000003',
+      studioId: STUDIO_MELODI_ID, studioName: 'Studio Melodi', hourlyRate: 150000n,
+      durationHours: 2, startsAt: localAt(yesterday, 14, 0, timeZone),
+      status: 'COMPLETED', reservationStatus: 'CONFIRMED', paid: true,
+    },
+    {
+      // CANCELLED: tomorrow 13:00 local, Studio Ritme, 1h, note `DP hangus`
+      orderId: 'a5a00005-0000-4000-8000-000000000004',
+      childBookingId: 'a5a00006-0000-4000-8000-000000000004',
+      snapshotId: 'a5a00007-0000-4000-8000-000000000004',
+      snapshotLineId: 'a5a00008-0000-4000-8000-000000000004',
+      paymentId: 'a5a00009-0000-4000-8000-000000000004',
+      reservationId: 'a5a0000a-0000-4000-8000-000000000004',
+      studioId: STUDIO_RITME_ID, studioName: 'Studio Ritme', hourlyRate: 120000n,
+      durationHours: 1, startsAt: localAt(tomorrow, 13, 0, timeZone),
+      status: 'CANCELLED', reservationStatus: 'CANCELLED', paid: true,
+      cancelledAt: now, cancelNote: 'DP hangus',
+    },
+  ];
+
+  for (const booking of bookings) {
+    await upsertDemoBooking(prisma, booking);
+  }
+  return bookings.length;
+}
 
 // Postgres `time` without tz: local wall-clock on a fixed epoch date.
 function timeDate(hhmm) {
@@ -327,9 +548,13 @@ async function main() {
       });
     }
 
+    // A10 (MVP H7): demo bookings for the demo customer (idempotent; fixed UUIDs).
+    await seedDemoBookings(prisma);
+    const bookings = await prisma.order.count({ where: { customerId: DEMO_CUSTOMER_ID } });
+
     const grants = await prisma.rolePermission.count();
     console.log(
-      `SEED OK studios=${STUDIOS.length} equipment=${EQUIPMENT.length} users=${DEMO_USERS.length} grants=${grants}`,
+      `SEED OK studios=${STUDIOS.length} equipment=${EQUIPMENT.length} users=${DEMO_USERS.length} grants=${grants} bookings=${bookings}`,
     );
   } finally {
     await prisma.$disconnect();

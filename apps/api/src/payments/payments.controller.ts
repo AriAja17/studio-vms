@@ -2,7 +2,7 @@
 // POST /orders/:id/payments/initiate: Origin + session + `payment:initiate` -> 201.
 // POST /webhooks/payments: PUBLIC (no session, no Origin guard), @HttpCode(200);
 // reads req.rawBody (Buffer); absent raw body -> 400 INVALID_REQUEST.
-// Error envelope `{ error: { code, message } }`.
+// Error envelope `{ error: { code, message, traceId, details? } }`.
 import { Controller, Headers, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { OriginGuard } from '../auth/origin.guard';
 import { SessionAuthGuard } from '../auth/session-auth.guard';

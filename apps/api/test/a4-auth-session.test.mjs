@@ -172,11 +172,12 @@ after(async () => {
   if (app) await app.close();
 });
 
-async function request(path, { method = 'GET', body, cookie, origin } = {}) {
+async function request(path, { method = 'GET', body, cookie, origin, requestId } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (cookie) headers.cookie = cookie;
   if (origin) headers.origin = origin;
+  if (requestId !== undefined) headers['x-request-id'] = requestId;
   const res = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
@@ -223,7 +224,9 @@ test('A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN', async () =>
   });
   assert.equal(res.status, 400);
   assert.equal(json.error.code, 'INVALID_TOKEN');
+  assertTraceId(json);
   assert.equal(json.error.message.includes('invalid'), true);
+  assertTraceId(json);
   console.log('A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN');
 });
 
@@ -235,6 +238,7 @@ test('A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie', 
   });
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'INVALID_CREDENTIALS');
+  assertTraceId(json);
   assert.equal(setCookie.length, 0, 'failed login must not set a cookie');
   console.log('A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true');
 });
@@ -247,16 +251,19 @@ test('A4-04 login pending/unverified account -> identical 401 body', async () =>
   const pending = await request('/auth/login', {
     method: 'POST',
     body: { email: 'pending@example.test', password: 'secret-pass' },
+    requestId: 'a4-04',
   });
   assert.equal(pending.res.status, 401);
   assert.equal(fakeAccount.lastLogin.email, 'pending@example.test');
   const unknown = await request('/auth/login', {
     method: 'POST',
     body: { email: 'unknown@example.test', password: 'secret-pass' },
+    requestId: 'a4-04',
   });
   assert.equal(unknown.res.status, 401);
   assert.equal(pending.text, unknown.text, 'failure bodies must be identical');
   assert.equal(pending.json.error.code, 'INVALID_CREDENTIALS');
+  assertTraceId(pending.json);
   console.log('A4-04 PASS pending_identical_401=true no_enumeration=true');
 });
 
@@ -290,6 +297,7 @@ test('A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED', async () => {
   const { res, json } = await request('/auth/me');
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
   console.log('A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED');
 });
 
@@ -303,6 +311,7 @@ test('A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401', async (
   const me = await request('/auth/me', { cookie });
   assert.equal(me.res.status, 401);
   assert.equal(me.json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(me.json);
   console.log('A4-07 PASS logout=204 cookie_cleared=true session_revoked=true');
 });
 
@@ -313,6 +322,7 @@ test('A4-08 GET /rbac/roles enforces role:read', async () => {
   const denied = await request('/rbac/roles', { cookie });
   assert.equal(denied.res.status, 403);
   assert.equal(denied.json.error.code, 'FORBIDDEN');
+  assertTraceId(denied.json);
 
   fakeRbac.granted = new Set(['role:read']);
   const allowed = await request('/rbac/roles', { cookie });
@@ -332,6 +342,7 @@ test('A4-09 mutating request Origin check (CSRF)', async () => {
   });
   assert.equal(rejected.res.status, 403);
   assert.equal(rejected.json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(rejected.json);
 
   const allowed = await request('/auth/verify-email', {
     method: 'POST',
@@ -351,5 +362,13 @@ test('A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED', async () => 
   const me = await request('/auth/me', { cookie: `${SESSION_COOKIE}=${rawToken}` });
   assert.equal(me.res.status, 401);
   assert.equal(me.json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(me.json);
   console.log('A4-10 PASS session_non_active_account_rejected=401');
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}

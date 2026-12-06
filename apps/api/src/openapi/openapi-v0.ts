@@ -1,15 +1,22 @@
-// A6 (MVP H3) OpenAPI v0 — hand-written OpenAPI 3.0.3 document (no dependency).
-// Served at GET /docs/openapi.json; Swagger UI at GET /docs.
+// A6 (MVP H3) + A10 (MVP H7): OpenAPI 3.0.3 hand-written document (no dependency).
+// Final MVP v0 (version 0.2.0). Served at GET /docs/openapi.json; Swagger UI at GET /docs.
+// Uniform error envelope: `{ error: { code, message, traceId, details? } }` (ErrorEnvelope, traceId required).
 const errorEnvelope = {
   type: 'object',
   required: ['error'],
   properties: {
     error: {
       type: 'object',
-      required: ['code', 'message'],
+      required: ['code', 'message', 'traceId'],
       properties: {
         code: { type: 'string', example: 'INVALID_REQUEST' },
         message: { type: 'string', example: 'The request is invalid.' },
+        traceId: {
+          type: 'string',
+          example: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70',
+          description: 'Request correlation id; echoed on `x-request-id` response header. Incoming `x-request-id` (non-empty printable, max 100 chars) is used when present.',
+        },
+        details: { type: 'object', additionalProperties: true, nullable: true, description: 'Optional safe caller-facing details.' },
       },
     },
   },
@@ -21,7 +28,7 @@ function errorResponse(description: string, code: string, message: string) {
     content: {
       'application/json': {
         schema: { $ref: '#/components/schemas/ErrorEnvelope' },
-        example: { error: { code, message } },
+        example: { error: { code, message, traceId: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70' } },
       },
     },
   };
@@ -29,6 +36,11 @@ function errorResponse(description: string, code: string, message: string) {
 
 const UUID = '11111111-1111-1111-1111-111111111111';
 const UUID2 = '22222222-2222-2222-2222-222222222222';
+const UUID3 = '33333333-3333-3333-3333-333333333333';
+const ISO = '2026-12-07T02:00:00.000Z';
+const ISO_END = '2026-12-07T04:00:00.000Z';
+
+const moneyString = { type: 'string', description: 'BigInt integer as string (IDR); money is never a JSON number.' } as const;
 
 const studioSchema = {
   type: 'object',
@@ -66,19 +78,84 @@ const equipmentSchema = {
   },
 } as const;
 
+const availabilitySchema = {
+  type: 'object',
+  required: ['available', 'reasons', 'studioId', 'startsAt', 'endsAt', 'equipment'],
+  properties: {
+    available: { type: 'boolean' },
+    reasons: {
+      type: 'array',
+      items: {
+        type: 'string',
+        enum: [
+          'START_TOO_SOON',
+          'INVALID_START_GRANULARITY',
+          'OUTSIDE_OPERATING_HOURS',
+          'STUDIO_CONFLICT',
+          'EQUIPMENT_UNAVAILABLE',
+        ],
+      },
+    },
+    studioId: { type: 'string', format: 'uuid' },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    equipment: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          equipmentId: { type: 'string', format: 'uuid' },
+          requested: { type: 'integer' },
+          available: { type: 'integer' },
+        },
+      },
+    },
+  },
+} as const;
+
 const availabilityExample = {
   available: true,
   reasons: [],
   studioId: UUID,
-  startsAt: '2026-12-07T02:00:00.000Z',
-  endsAt: '2026-12-07T04:00:00.000Z',
+  startsAt: ISO,
+  endsAt: ISO_END,
   equipment: [],
+} as const;
+
+const quoteLineSchema = {
+  type: 'object',
+  properties: {
+    lineType: { type: 'string', enum: ['STUDIO', 'EQUIPMENT'] },
+    sourceId: { type: 'string', format: 'uuid' },
+    description: { type: 'string' },
+    quantity: { type: 'integer' },
+    unitPrice: moneyString,
+    lineAmount: moneyString,
+  },
+} as const;
+
+const quoteSchema = {
+  type: 'object',
+  properties: {
+    studioId: { type: 'string', format: 'uuid' },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    durationHours: { type: 'integer' },
+    currency: { type: 'string', example: 'IDR' },
+    studioSubtotal: moneyString,
+    equipmentSubtotal: moneyString,
+    total: moneyString,
+    dpAmount: moneyString,
+    available: { type: 'boolean' },
+    reasons: { type: 'array', items: { type: 'string' } },
+    lines: { type: 'array', items: quoteLineSchema },
+  },
 } as const;
 
 const quoteExample = {
   studioId: UUID,
-  startsAt: '2026-12-07T02:00:00.000Z',
-  endsAt: '2026-12-07T04:00:00.000Z',
+  startsAt: ISO,
+  endsAt: ISO_END,
   durationHours: 2,
   currency: 'IDR',
   studioSubtotal: '300000',
@@ -107,10 +184,119 @@ const quoteExample = {
   ],
 } as const;
 
+const orderLineSchema = {
+  type: 'object',
+  properties: {
+    lineType: { type: 'string', enum: ['STUDIO', 'EQUIPMENT'] },
+    sourceId: { type: 'string', format: 'uuid', nullable: true },
+    description: { type: 'string', nullable: true },
+    quantity: { type: 'integer' },
+    unitPrice: moneyString,
+    lineAmount: moneyString,
+  },
+} as const;
+
+const orderResponseSchema = {
+  type: 'object',
+  required: ['orderId', 'childBookingId', 'status', 'submittedAt', 'dpDeadlineAt', 'currency', 'totalAmount', 'dpAmount', 'lines'],
+  properties: {
+    orderId: { type: 'string', format: 'uuid' },
+    childBookingId: { type: 'string', format: 'uuid' },
+    status: { type: 'string', example: 'PENDING_PAYMENT' },
+    submittedAt: { type: 'string', format: 'date-time' },
+    dpDeadlineAt: { type: 'string', format: 'date-time' },
+    currency: { type: 'string', example: 'IDR' },
+    totalAmount: moneyString,
+    dpAmount: moneyString,
+    lines: { type: 'array', items: orderLineSchema },
+  },
+} as const;
+
+const orderResponseExample = {
+  orderId: UUID,
+  childBookingId: UUID2,
+  status: 'PENDING_PAYMENT',
+  submittedAt: ISO,
+  dpDeadlineAt: '2026-12-07T02:30:00.000Z',
+  currency: 'IDR',
+  totalAmount: '300000',
+  dpAmount: '50000',
+  lines: [
+    {
+      lineType: 'STUDIO',
+      sourceId: UUID3,
+      description: 'Studio Melodi',
+      quantity: 2,
+      unitPrice: '150000',
+      lineAmount: '300000',
+    },
+  ],
+} as const;
+
+const bookingViewSchema = {
+  type: 'object',
+  required: ['bookingId', 'orderId', 'orderStatus', 'studioId', 'studioName', 'startsAt', 'endsAt', 'durationHours', 'status', 'totalAmount', 'dpAmount', 'cancelledAt', 'cancelNote'],
+  properties: {
+    bookingId: { type: 'string', format: 'uuid' },
+    orderId: { type: 'string', format: 'uuid' },
+    orderStatus: { type: 'string', example: 'CONFIRMED' },
+    studioId: { type: 'string', format: 'uuid' },
+    studioName: { type: 'string' },
+    startsAt: { type: 'string', format: 'date-time' },
+    endsAt: { type: 'string', format: 'date-time' },
+    durationHours: { type: 'string', nullable: true, description: 'Decimal as string; null when unknown.' },
+    status: { type: 'string', enum: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED', 'EXPIRED'] },
+    totalAmount: moneyString,
+    dpAmount: moneyString,
+    cancelledAt: { type: 'string', format: 'date-time', nullable: true },
+    cancelNote: { type: 'string', nullable: true },
+  },
+} as const;
+
+const bookingViewExample = {
+  bookingId: UUID2,
+  orderId: UUID,
+  orderStatus: 'CONFIRMED',
+  studioId: UUID3,
+  studioName: 'Studio Melodi',
+  startsAt: '2026-12-07T03:00:00.000Z',
+  endsAt: '2026-12-07T05:00:00.000Z',
+  durationHours: '2',
+  status: 'CONFIRMED',
+  totalAmount: '300000',
+  dpAmount: '50000',
+  cancelledAt: null,
+  cancelNote: null,
+} as const;
+
+const paymentInitiateResponseSchema = {
+  type: 'object',
+  required: ['paymentId', 'providerRef', 'checkoutUrl', 'amount', 'expiresAt', 'dpDeadlineAt'],
+  properties: {
+    paymentId: { type: 'string', format: 'uuid' },
+    providerRef: { type: 'string' },
+    checkoutUrl: { type: 'string', format: 'uri' },
+    amount: moneyString,
+    expiresAt: { type: 'string', format: 'date-time' },
+    dpDeadlineAt: { type: 'string', format: 'date-time' },
+  },
+} as const;
+
+const paymentInitiateResponseExample = {
+  paymentId: UUID2,
+  providerRef: 'sim_33333333-3333-3333-3333-333333333333',
+  checkoutUrl: 'https://sim.payments.local/checkout/sim_33333333-3333-3333-3333-333333333333',
+  amount: '50000',
+  expiresAt: '2026-12-07T02:30:00.000Z',
+  dpDeadlineAt: '2026-12-07T02:30:00.000Z',
+} as const;
+
 const notFound = errorResponse('Not found.', 'NOT_FOUND', 'Not found.');
 const invalidRequest = errorResponse('Invalid request.', 'INVALID_REQUEST', 'The request is invalid.');
 const unauthenticated = errorResponse('Authentication required.', 'UNAUTHENTICATED', 'Authentication required.');
 const forbidden = errorResponse('Permission denied.', 'FORBIDDEN', 'You do not have permission to perform this action.');
+const conflict = errorResponse('Conflict.', 'CONFLICT', 'Conflict.');
+const unprocessable = errorResponse('Unprocessable.', 'UNPROCESSABLE', 'The request could not be processed.');
 
 const sessionCookie = {
   name: 'vms_session',
@@ -120,12 +306,20 @@ const sessionCookie = {
   description: 'Server-side session cookie (HttpOnly).',
 } as const;
 
+const idParam = { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } } as const;
+
+const equipmentRequestItem = {
+  type: 'object',
+  required: ['equipmentId', 'quantity'],
+  properties: { equipmentId: { type: 'string', format: 'uuid' }, quantity: { type: 'integer', minimum: 1 } },
+} as const;
+
 export const openApiV0 = {
   openapi: '3.0.3',
   info: {
     title: 'Studio VMS API',
-    version: '0.1.0',
-    description: 'OpenAPI v0 for the Studio VMS MVP (1 Order = 1 studio; quote is preview-only).',
+    version: '0.2.0',
+    description: 'OpenAPI final MVP v0 for Studio VMS (1 Order = 1 studio; DP fixed; simulated payment; uniform error envelope with traceId).',
   },
   servers: [{ url: '/' }],
   components: {
@@ -133,69 +327,11 @@ export const openApiV0 = {
       ErrorEnvelope: errorEnvelope,
       Studio: studioSchema,
       Equipment: equipmentSchema,
-      AvailabilityResult: {
-        type: 'object',
-        properties: {
-          available: { type: 'boolean' },
-          reasons: {
-            type: 'array',
-            items: {
-              type: 'string',
-              enum: [
-                'START_TOO_SOON',
-                'INVALID_START_GRANULARITY',
-                'OUTSIDE_OPERATING_HOURS',
-                'STUDIO_CONFLICT',
-                'EQUIPMENT_UNAVAILABLE',
-              ],
-            },
-          },
-          studioId: { type: 'string', format: 'uuid' },
-          startsAt: { type: 'string', format: 'date-time' },
-          endsAt: { type: 'string', format: 'date-time' },
-          equipment: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                equipmentId: { type: 'string', format: 'uuid' },
-                requested: { type: 'integer' },
-                available: { type: 'integer' },
-              },
-            },
-          },
-        },
-      },
-      Quote: {
-        type: 'object',
-        properties: {
-          studioId: { type: 'string', format: 'uuid' },
-          startsAt: { type: 'string', format: 'date-time' },
-          endsAt: { type: 'string', format: 'date-time' },
-          durationHours: { type: 'integer' },
-          currency: { type: 'string', example: 'IDR' },
-          studioSubtotal: { type: 'string' },
-          equipmentSubtotal: { type: 'string' },
-          total: { type: 'string' },
-          dpAmount: { type: 'string' },
-          available: { type: 'boolean' },
-          reasons: { type: 'array', items: { type: 'string' } },
-          lines: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                lineType: { type: 'string', enum: ['STUDIO', 'EQUIPMENT'] },
-                sourceId: { type: 'string', format: 'uuid' },
-                description: { type: 'string' },
-                quantity: { type: 'integer' },
-                unitPrice: { type: 'string' },
-                lineAmount: { type: 'string' },
-              },
-            },
-          },
-        },
-      },
+      AvailabilityResponse: availabilitySchema,
+      QuoteResponse: quoteSchema,
+      OrderResponse: orderResponseSchema,
+      BookingView: bookingViewSchema,
+      PaymentInitiateResponse: paymentInitiateResponseSchema,
     },
     securitySchemes: {
       sessionCookie: { type: 'apiKey', in: 'cookie', name: 'vms_session' },
@@ -259,7 +395,7 @@ export const openApiV0 = {
             description: 'Email verified.',
             content: { 'application/json': { schema: { type: 'object', properties: { verified: { type: 'boolean' } } }, example: { verified: true } } },
           },
-          '400': { ...invalidRequest, description: 'Invalid token or invalid request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_TOKEN', message: 'Verification token is invalid, expired, or already used.' } } } } },
+          '400': { ...invalidRequest, description: 'Invalid token or invalid request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_TOKEN', message: 'Verification token is invalid, expired, or already used.', traceId: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70' } } } } },
         },
       },
     },
@@ -287,7 +423,7 @@ export const openApiV0 = {
             },
           },
           '400': invalidRequest,
-          '401': { ...unauthenticated, description: 'Invalid credentials.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' } } } } },
+          '401': { ...unauthenticated, description: 'Invalid credentials.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.', traceId: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70' } } } } },
         },
       },
     },
@@ -359,7 +495,7 @@ export const openApiV0 = {
       },
     },
     '/studios/{id}': {
-      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      parameters: [idParam],
       get: {
         tags: ['studios'],
         summary: 'Get studio',
@@ -399,7 +535,7 @@ export const openApiV0 = {
         tags: ['availability'],
         summary: 'Check studio availability (public)',
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          idParam,
           { name: 'startsAt', in: 'query', required: true, schema: { type: 'string', format: 'date-time' }, description: 'ISO-8601 datetime with offset or Z' },
           { name: 'durationHours', in: 'query', required: true, schema: { type: 'integer', minimum: 1, maximum: 24 } },
           { name: 'equipment', in: 'query', required: false, schema: { type: 'array', items: { type: 'string' } }, description: 'Repeated `<uuid>:<quantity>`.', explode: true },
@@ -407,7 +543,7 @@ export const openApiV0 = {
         responses: {
           '200': {
             description: 'Availability result.',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/AvailabilityResult' }, example: availabilityExample } },
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/AvailabilityResponse' }, example: availabilityExample } },
           },
           '400': invalidRequest,
           '404': notFound,
@@ -432,16 +568,16 @@ export const openApiV0 = {
                   equipment: {
                     type: 'array',
                     maxItems: 10,
-                    items: { type: 'object', required: ['equipmentId', 'quantity'], properties: { equipmentId: { type: 'string', format: 'uuid' }, quantity: { type: 'integer', minimum: 1 } } },
+                    items: equipmentRequestItem,
                   },
                 },
               },
-              example: { studioId: UUID, startsAt: '2026-12-07T02:00:00.000Z', durationHours: 2, equipment: [{ equipmentId: UUID2, quantity: 1 }] },
+              example: { studioId: UUID, startsAt: ISO, durationHours: 2, equipment: [{ equipmentId: UUID2, quantity: 1 }] },
             },
           },
         },
         responses: {
-          '200': { description: 'Price quote.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Quote' }, example: quoteExample } } },
+          '200': { description: 'Price quote.', content: { 'application/json': { schema: { $ref: '#/components/schemas/QuoteResponse' }, example: quoteExample } } },
           '400': invalidRequest,
           '404': notFound,
         },
@@ -476,7 +612,7 @@ export const openApiV0 = {
       },
     },
     '/equipment/{id}': {
-      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      parameters: [idParam],
       get: {
         tags: ['equipment'],
         summary: 'Get equipment',
@@ -512,6 +648,232 @@ export const openApiV0 = {
         },
       },
     },
+    '/orders': {
+      post: {
+        tags: ['orders'],
+        summary: 'Create order (1 Order = 1 studio; PENDING_PAYMENT + DP)',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string', minLength: 1, maxLength: 200 }, description: 'Single printable value; same key + same body replays stored response.' },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['studioId', 'startsAt', 'durationHours'],
+                properties: {
+                  studioId: { type: 'string', format: 'uuid' },
+                  startsAt: { type: 'string', format: 'date-time' },
+                  durationHours: { type: 'integer', minimum: 1, maximum: 24 },
+                  equipment: { type: 'array', maxItems: 10, items: equipmentRequestItem },
+                },
+              },
+              example: { studioId: UUID3, startsAt: ISO, durationHours: 2, equipment: [] },
+            },
+          },
+        },
+        responses: {
+          '201': { description: 'Order created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/OrderResponse' }, example: orderResponseExample } } },
+          '400': invalidRequest,
+          '401': unauthenticated,
+          '403': forbidden,
+          '404': notFound,
+          '409': conflict,
+          '422': unprocessable,
+        },
+      },
+    },
+    '/orders/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['orders'],
+        summary: 'Get order (session; owner or booking:read-operational; lazy expiry)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: {
+          '200': {
+            description: 'Order read model.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    orderId: { type: 'string', format: 'uuid' },
+                    status: { type: 'string' },
+                    submittedAt: { type: 'string', format: 'date-time', nullable: true },
+                    dpDeadlineAt: { type: 'string', format: 'date-time', nullable: true },
+                    currency: { type: 'string', example: 'IDR' },
+                    totalAmount: moneyString,
+                    dpAmount: moneyString,
+                    payment: { type: 'object', nullable: true },
+                  },
+                },
+                example: { orderId: UUID, status: 'CONFIRMED', submittedAt: ISO, dpDeadlineAt: '2026-12-07T02:30:00.000Z', currency: 'IDR', totalAmount: '300000', dpAmount: '50000', payment: { providerRef: 'sim_33333333-3333-3333-3333-333333333333', status: 'SUCCEEDED', checkoutUrl: 'https://sim.payments.local/checkout/sim_33333333-3333-3333-3333-333333333333' } },
+              },
+            },
+          },
+          '401': unauthenticated,
+          '404': notFound,
+        },
+      },
+    },
+    '/orders/{id}/payments/initiate': {
+      parameters: [idParam],
+      post: {
+        tags: ['payments'],
+        summary: 'Initiate simulated DP payment (session + payment:initiate)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: {
+          '201': { description: 'Checkout created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/PaymentInitiateResponse' }, example: paymentInitiateResponseExample } } },
+          '401': unauthenticated,
+          '403': forbidden,
+          '404': notFound,
+          '409': conflict,
+        },
+      },
+    },
+    '/webhooks/payments': {
+      post: {
+        tags: ['payments'],
+        summary: 'Payment webhook (public; HMAC-SHA256 signed raw body)',
+        description: 'Raw request body; signature header `x-signature` (`sha256=<hex>`, aliases accepted); secret from server env.',
+        parameters: [
+          { name: 'x-signature', in: 'header', required: true, schema: { type: 'string' }, description: '`sha256=<hex>` HMAC-SHA256 over raw body.' },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['eventId', 'providerRef', 'status', 'amount', 'occurredAt'],
+                properties: {
+                  eventId: { type: 'string' },
+                  providerRef: { type: 'string' },
+                  status: { type: 'string', enum: ['SUCCEEDED', 'FAILED'] },
+                  amount: { oneOf: [{ type: 'string' }, { type: 'integer' }], description: 'BigInt integer as string or integer.' },
+                  occurredAt: { type: 'string', format: 'date-time' },
+                },
+              },
+              example: { eventId: 'evt-1', providerRef: 'sim_33333333-3333-3333-3333-333333333333', status: 'SUCCEEDED', amount: '50000', occurredAt: ISO },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Webhook processed.',
+            content: { 'application/json': { schema: { type: 'object', properties: { status: { type: 'string', enum: ['duplicate', 'already_processed', 'confirmed', 'failed', 'manual_action_required'] } } }, example: { status: 'confirmed' } } },
+          },
+          '400': invalidRequest,
+          '401': { ...unauthenticated, description: 'Invalid signature.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' }, example: { error: { code: 'INVALID_SIGNATURE', message: 'Invalid webhook signature.', traceId: '01931e5a-7b2c-7c9d-8f1a-2b3c4d5e6f70' } } } } },
+          '404': notFound,
+          '422': unprocessable,
+        },
+      },
+    },
+    '/me/bookings': {
+      get: {
+        tags: ['bookings'],
+        summary: "List the session customer's bookings",
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED', 'EXPIRED'] } },
+          { name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' }, description: 'YYYY-MM-DD single-day filter on startsAt.' },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date' }, description: 'YYYY-MM-DD inclusive lower bound.' },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date' }, description: 'YYYY-MM-DD inclusive upper bound.' },
+        ],
+        responses: {
+          '200': { description: 'Bookings.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/BookingView' } }, example: [bookingViewExample] } } },
+          '400': invalidRequest,
+          '401': unauthenticated,
+        },
+      },
+    },
+    '/bookings': {
+      get: {
+        tags: ['bookings'],
+        summary: 'Operational booking list (booking:read-operational)',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          sessionCookie,
+          { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED', 'EXPIRED'] } },
+          { name: 'date', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+        ],
+        responses: {
+          '200': { description: 'Bookings.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/BookingView' } }, example: [bookingViewExample] } } },
+          '400': invalidRequest,
+          '401': unauthenticated,
+          '403': forbidden,
+        },
+      },
+    },
+    '/bookings/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['bookings'],
+        summary: 'Get booking (owner or booking:read-operational)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: {
+          '200': { description: 'Booking.', content: { 'application/json': { schema: { $ref: '#/components/schemas/BookingView' }, example: bookingViewExample } } },
+          '401': unauthenticated,
+          '403': forbidden,
+          '404': notFound,
+        },
+      },
+    },
+    '/bookings/{id}/cancel': {
+      parameters: [idParam],
+      post: {
+        tags: ['bookings'],
+        summary: 'Cancel booking (owner or booking:cancel:manage; 24h DP rule)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        responses: {
+          '200': {
+            description: 'Cancelled booking view + note.',
+            content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/BookingView' }, { type: 'object', properties: { note: { type: 'string' } } }] } } },
+          },
+          '401': unauthenticated,
+          '403': forbidden,
+          '404': notFound,
+          '409': conflict,
+        },
+      },
+    },
+    '/bookings/{id}/status': {
+      parameters: [idParam],
+      patch: {
+        tags: ['bookings'],
+        summary: 'Staff status transition (booking:read-operational; CONFIRMED->CHECKED_IN->COMPLETED)',
+        security: [{ sessionCookie: [] }],
+        parameters: [sessionCookie],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['CHECKED_IN', 'COMPLETED'] } } },
+              example: { status: 'CHECKED_IN' },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Updated booking.', content: { 'application/json': { schema: { $ref: '#/components/schemas/BookingView' }, example: { ...bookingViewExample, status: 'CHECKED_IN' } } } },
+          '400': invalidRequest,
+          '401': unauthenticated,
+          '403': forbidden,
+          '404': notFound,
+          '409': conflict,
+        },
+      },
+    },
     '/rbac/roles': {
       get: {
         tags: ['rbac'],
@@ -522,6 +884,24 @@ export const openApiV0 = {
           '200': { description: 'Roles.', content: { 'application/json': { schema: { type: 'array', items: { type: 'object' } }, example: [{ code: 'CUSTOMER', name: 'CUSTOMER', isBuiltin: true, isArchived: false }] } } },
           '401': unauthenticated,
           '403': forbidden,
+        },
+      },
+    },
+    '/docs': {
+      get: {
+        tags: ['docs'],
+        summary: 'Swagger UI',
+        responses: {
+          '200': { description: 'HTML page.', content: { 'text/html': { schema: { type: 'string' } } } },
+        },
+      },
+    },
+    '/docs/openapi.json': {
+      get: {
+        tags: ['docs'],
+        summary: 'OpenAPI document',
+        responses: {
+          '200': { description: 'This document.', content: { 'application/json': { schema: { type: 'object' } } } },
         },
       },
     },

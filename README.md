@@ -67,3 +67,37 @@ npm run test:spike        # start + migrate + 13 test + stop PostgreSQL terisola
 Branch: `spike/db09-db10-integrity` — remote saat ini:
 `https://github.com/AriAja17/studio-vms.git`.
 Riwayat dan hasil CI terakhir: lihat [`docs/core/STATE.md`](docs/core/STATE.md).
+
+## Menjalankan Demo
+
+Prasyarat: **Node 26.5.0**, **npm 12.0.1**. Tanpa dependency baru.
+
+```powershell
+npm ci
+npm run db:start
+$env:DATABASE_URL='postgresql://vms_spike:spike-only@127.0.0.1:55432/vms_spike'
+npm run db:migrate
+node apps/api/prisma/seed.mjs      # demo seed (idempotent)
+npm run build
+node apps/api/dist/main.js         # tidak ada script start; pakai node
+```
+
+(Seed berjalan setelah `npm run db:migrate`; memakai `apps/api/dist` bila ada,
+fallback ke `apps/api/src` TypeScript.)
+
+- API `http://localhost:3000`; OpenAPI `http://localhost:3000/docs` +
+  `http://localhost:3000/docs/openapi.json`.
+- Akun demo (password `Demo1234!`): `superadmin@demo.vms.local`, `manager@demo.vms.local`,
+  `staff@demo.vms.local`, `customer@demo.vms.local`. Seed juga membuat 4 booking demo
+  untuk `customer@demo.vms.local`.
+- Alur contoh: register `POST /auth/register` -> verify `POST /auth/verify-email` ->
+  login `POST /auth/login` -> studios `GET /studios` -> availability `GET /studios/{id}/availability`
+  -> quote `POST /quotes` -> order `POST /orders` (header `Idempotency-Key`) ->
+  initiate `POST /orders/{id}/payments/initiate` -> simulasi webhook `POST /webhooks/payments`
+  (HMAC-SHA256 `sha256=<hex>`, secret `PAYMENT_WEBHOOK_SECRET`; `signSimulatedPayload` untuk test)
+  -> bookings `GET /me/bookings`. Respons error selalu `{ error: { code, message, traceId, details? } }`;
+  header `x-request-id`.
+- Test: `npm run test:spike`, dan per-file `node --test apps/api/test/a10-main-flow.test.mjs`,
+  `node --test apps/api/test/a10-error-envelope.test.mjs`, `node --test apps/api/test/a9-bookings-db.test.mjs`,
+  `node --test apps/api/test/a8-payments-booking.test.mjs`, `node --test apps/api/test/a5-seed.test.mjs`,
+  `node --test apps/api/test/a6-openapi.test.mjs`.

@@ -1,6 +1,6 @@
 // A5 (MVP H2) studio catalog HTTP. Public reads; mutations require session +
 // permissions. CSRF Origin check at controller level. Error envelope
-// `{ error: { code, message } }`; validation failure -> 400 INVALID_REQUEST.
+// `{ error: { code, message, traceId, details? } }`; validation failure -> 400 INVALID_REQUEST.
 import {
   BadRequestException,
   Body,

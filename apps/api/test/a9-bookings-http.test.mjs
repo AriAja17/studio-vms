@@ -170,6 +170,7 @@ test('A9-01 no session -> 401 on /me/bookings', async () => {
   const { res, json } = await request('/me/bookings');
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
 });
 
 // 2. Customer A gets 403 for GET /bookings/{B} (other customer, no operational permission)
@@ -178,6 +179,7 @@ test('A9-02 Customer A gets 403 for GET /bookings/{B}', async () => {
   const { res, json } = await request(`/bookings/${BOOKING_B_ID}`, { cookie });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
 });
 
 // 3. Customer A gets 403 for POST /bookings/{B}/cancel
@@ -186,6 +188,7 @@ test('A9-03 Customer A gets 403 for POST /bookings/{B}/cancel', async () => {
   const { res, json } = await request(`/bookings/${BOOKING_B_ID}/cancel`, { method: 'POST', cookie });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
 });
 
 // 4. Owner sees own booking 200; canReadOperational viewer sees it 200.
@@ -244,6 +247,7 @@ test('A9-06 invalid transitions 409; valid CONFIRMED -> CHECKED_IN -> COMPLETED 
   const bad = await request(`/bookings/${BOOKING_B_ID}/status`, { method: 'PATCH', cookie, body: { status: 'CONFIRMED' } });
   assert.equal(bad.res.status, 400);
   assert.equal(bad.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(bad.json);
   // No permission -> 403.
   fakeRbac.granted = new Set();
   const forbidden = await request(`/bookings/${BOOKING_B_ID}/status`, { method: 'PATCH', cookie, body: { status: 'CHECKED_IN' } });
@@ -311,10 +315,13 @@ test('A9-08 invalid filter -> 400 INVALID_REQUEST', async () => {
   fakeRbac.granted = new Set(['booking:read-operational']);
   let r = await request('/bookings?status=NOPE', { cookie });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   r = await request('/bookings?date=2026-13-01', { cookie });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   r = await request('/bookings?from=2026-12-09&to=2026-12-07', { cookie });
   assert.equal(r.res.status, 400); assert.equal(r.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(r.json);
   // also on /me/bookings
   r = await request('/me/bookings?date=2026-13-01', { cookie });
   assert.equal(r.res.status, 400);
@@ -342,4 +349,12 @@ test('A9-10 origin mismatch on cancel -> 403 CSRF_ORIGIN_REJECTED', async () => 
   const { res, json } = await request(`/bookings/${BOOKING_B_ID}/cancel`, { method: 'POST', cookie, origin: 'http://evil.example' });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(json);
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}

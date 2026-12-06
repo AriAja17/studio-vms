@@ -125,6 +125,7 @@ test('A8-01 initiate without session -> 401', async () => {
   const { res, json } = await initiateRequest();
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
 });
 
 test('A8-02 initiate without payment:initiate -> 403', async () => {
@@ -133,6 +134,7 @@ test('A8-02 initiate without payment:initiate -> 403', async () => {
   const { res, json } = await initiateRequest({ cookie });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
   fakeRbac.granted = new Set(['payment:initiate']);
 });
 
@@ -141,6 +143,7 @@ test('A8-08 initiate mismatched Origin -> 403', async () => {
   const { res, json } = await initiateRequest({ cookie, origin: 'http://evil.example' });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(json);
 });
 
 test('A8-07 initiate success -> 201 with checkoutUrl, amount, expiresAt', async () => {
@@ -179,6 +182,7 @@ test('A8-04 webhook without raw body -> 400', async () => {
   const json = await res.json().catch(() => null);
   assert.equal(res.status, 400);
   assert.equal(json.error.code, 'INVALID_REQUEST');
+  assertTraceId(json);
 });
 
 test('A8-05 webhook valid -> 200 and body passed through; rawBody + signature forwarded', async () => {
@@ -209,3 +213,10 @@ test('A8-webhook no session/Origin needed (public)', async () => {
   assert.equal(res.status, 200);
   fakePayments.webhookResult = null;
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}

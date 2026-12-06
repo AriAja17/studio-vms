@@ -222,6 +222,7 @@ test('A5-02 GET /studios anonymous ?status=all -> 401 (session required); listAl
   const { res, json } = await request('/studios?status=all');
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('listAll'), false);
   assert.equal(fakeStudios.called('listActive'), false);
   console.log('A5-02 PASS anonymous_status_all=401');
@@ -243,6 +244,7 @@ test('A5-02c GET /studios ?status=all with session but without studio:read -> 40
   const { res, json } = await request('/studios?status=all', { cookie });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('listAll'), false);
   console.log('A5-02c PASS status_all_without_permission=403');
 });
@@ -252,6 +254,7 @@ test('A5-03 POST /studios without cookie -> 401 UNAUTHENTICATED', async () => {
   const { res, json } = await request('/studios', { method: 'POST', body: VALID_STUDIO });
   assert.equal(res.status, 401);
   assert.equal(json.error.code, 'UNAUTHENTICATED');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('create'), false);
   console.log('A5-03 PASS create_no_cookie=401');
 });
@@ -262,6 +265,7 @@ test('A5-04 POST /studios with session but without studio:create -> 403 FORBIDDE
   const { res, json } = await request('/studios', { method: 'POST', body: VALID_STUDIO, cookie });
   assert.equal(res.status, 403);
   assert.equal(json.error.code, 'FORBIDDEN');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('create'), false);
   console.log('A5-04 PASS create_without_permission=403');
 });
@@ -303,6 +307,7 @@ test('A5-06 POST /studios invalid body (empty name) -> 400 INVALID_REQUEST; serv
   const { res, json } = await request('/studios', { method: 'POST', body: { ...VALID_STUDIO, name: '' }, cookie });
   assert.equal(res.status, 400);
   assert.equal(json.error.code, 'INVALID_REQUEST');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('create'), false);
   console.log('A5-06 PASS empty_name=400 service_not_called=true');
 });
@@ -316,6 +321,7 @@ test('A5-07 POST /studios invalid hours (day 7; opensAt >= closesAt) -> 400', as
   });
   assert.equal(day7.res.status, 400);
   assert.equal(day7.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(day7.json);
   const badOrder = await request('/studios', {
     method: 'POST', cookie,
     body: { ...VALID_STUDIO, operatingHours: [{ dayOfWeek: 1, opensAt: '17:00', closesAt: '09:00' }] },
@@ -336,6 +342,7 @@ test('A5-08 POST /studios unknown property -> 400', async () => {
   const { res, json } = await request('/studios', { method: 'POST', body: { ...VALID_STUDIO, bogus: true }, cookie });
   assert.equal(res.status, 400);
   assert.equal(json.error.code, 'INVALID_REQUEST');
+  assertTraceId(json);
   assert.equal(fakeStudios.called('create'), false);
   console.log('A5-08 PASS unknown_property=400');
 });
@@ -346,6 +353,7 @@ test('A5-09 PATCH /studios/:id missing -> 404 NOT_FOUND', async () => {
   const { res, json } = await request('/studios/nope', { method: 'PATCH', body: { name: 'X' }, cookie });
   assert.equal(res.status, 404);
   assert.equal(json.error.code, 'NOT_FOUND');
+  assertTraceId(json);
   fakeStudios.updated = STUDIO_VIEW;
   console.log('A5-09 PASS patch_missing=404');
 });
@@ -371,6 +379,7 @@ test('A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; inv
   const noPerm = await request('/equipment', { method: 'POST', body, cookie: await loginCookie([]) });
   assert.equal(noPerm.res.status, 403);
   assert.equal(noPerm.json.error.code, 'FORBIDDEN');
+  assertTraceId(noPerm.json);
   assert.equal(fakeEquipment.called('create'), false);
 
   // without cookie
@@ -389,6 +398,7 @@ test('A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; inv
   const qty0 = await request('/equipment', { method: 'POST', body: { ...body, totalQuantity: 0 }, cookie: await loginCookie(['equipment:manage']) });
   assert.equal(qty0.res.status, 400);
   assert.equal(qty0.json.error.code, 'INVALID_REQUEST');
+  assertTraceId(qty0.json);
   // invalid rate -1
   const negRate = await request('/equipment', { method: 'POST', body: { ...body, rate: -1 }, cookie: await loginCookie(['equipment:manage']) });
   assert.equal(negRate.res.status, 400);
@@ -423,8 +433,17 @@ test('A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED'
   const studio = await request('/studios', { method: 'POST', body: VALID_STUDIO, cookie, origin: 'http://evil.example' });
   assert.equal(studio.res.status, 403);
   assert.equal(studio.json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(studio.json);
   const equipment = await request('/equipment', { method: 'POST', body: { name: 'X', totalQuantity: 1, rate: 1 }, cookie, origin: 'http://evil.example' });
   assert.equal(equipment.res.status, 403);
   assert.equal(equipment.json.error.code, 'CSRF_ORIGIN_REJECTED');
+  assertTraceId(equipment.json);
   console.log('A5-13 PASS csrf_origin_mismatch=403');
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}

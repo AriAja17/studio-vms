@@ -329,6 +329,7 @@ test('A6-10 invalid query -> 400 INVALID_REQUEST', async () => {
     const { res, json } = await request(availabilityPath(STUDIO_ID, q));
     assert.equal(res.status, 400, `expected 400 for ${JSON.stringify(q)} got ${res.status} ${JSON.stringify(json)}`);
     assert.equal(json.error.code, 'INVALID_REQUEST');
+    assertTraceId(json);
   }
   console.log(`A6-10 PASS invalid_query=400 cases=${cases.length}`);
 });
@@ -338,10 +339,12 @@ test('A6-11 unknown studio -> 404; malformed id -> 404', async () => {
   const unknown = await request(availabilityPath(UNKNOWN_ID, BASE_QUERY));
   assert.equal(unknown.res.status, 404);
   assert.equal(unknown.json.error.code, 'NOT_FOUND');
+  assertTraceId(unknown.json);
 
   const malformed = await request(availabilityPath('not-a-uuid', BASE_QUERY));
   assert.equal(malformed.res.status, 404);
   assert.equal(malformed.json.error.code, 'NOT_FOUND');
+  assertTraceId(malformed.json);
   console.log('A6-11 PASS unknown_studio=404 malformed_id=404');
 });
 
@@ -356,6 +359,7 @@ test('A6-11b inactive studio -> 404; inactive/unknown equipment -> 404', async (
   const inactiveEquip = await request(availabilityPath(STUDIO_ID, { ...BASE_QUERY, equipment: [`${EQUIP_ID}:1`] }));
   assert.equal(inactiveEquip.res.status, 404);
   assert.equal(inactiveEquip.json.error.code, 'NOT_FOUND');
+  assertTraceId(inactiveEquip.json);
   fakePrisma.equipmentRows.set(EQUIP_ID, makeEquipment());
 
   const unknownEquip = await request(availabilityPath(STUDIO_ID, { ...BASE_QUERY, equipment: [`${UNKNOWN_ID}:1`] }));
@@ -439,11 +443,13 @@ test('A6-14b DP_FIXED_AMOUNT empty/whitespace -> DP_CONFIG_INVALID; unset -> def
     const empty = await request('/quotes', { method: 'POST', body });
     assert.equal(empty.res.status, 500, JSON.stringify(empty.json));
     assert.equal(empty.json.error.code, 'DP_CONFIG_INVALID');
+    assertTraceId(empty.json);
 
     process.env.DP_FIXED_AMOUNT = '   ';
     const whitespace = await request('/quotes', { method: 'POST', body });
     assert.equal(whitespace.res.status, 500, JSON.stringify(whitespace.json));
     assert.equal(whitespace.json.error.code, 'DP_CONFIG_INVALID');
+    assertTraceId(whitespace.json);
   } finally {
     if (had) process.env.DP_FIXED_AMOUNT = prev;
     else delete process.env.DP_FIXED_AMOUNT;
@@ -479,6 +485,7 @@ test('A6-15 quote invalid body -> 400 INVALID_REQUEST', async () => {
     const { res, json } = await request('/quotes', { method: 'POST', body });
     assert.equal(res.status, 400, `expected 400 got ${res.status} for ${JSON.stringify(body)} :: ${JSON.stringify(json)}`);
     assert.equal(json.error.code, 'INVALID_REQUEST');
+    assertTraceId(json);
   }
   console.log(`A6-15 PASS quote_invalid_body=400 cases=${cases.length}`);
 });
@@ -496,6 +503,7 @@ test('A6-15b quote unknown studio -> 404; unknown equipment -> 404; rate not con
   const noRate = await request('/quotes', { method: 'POST', body: { studioId: STUDIO_ID, startsAt: START, durationHours: 1 } });
   assert.equal(noRate.res.status, 400);
   assert.equal(noRate.json.error.code, 'STUDIO_RATE_NOT_CONFIGURED');
+  assertTraceId(noRate.json);
   fakePrisma.studios.set(STUDIO_ID, makeStudio());
   console.log('A6-15b PASS unknown=404 rate_not_configured=400');
 });
@@ -525,3 +533,10 @@ test('A6-16 computeQuote pure computation exported (BigInt internally, string ou
   assert.equal('priceSnapshotId' in q, false);
   console.log('A6-16 PASS computeQuote_pure=true');
 });
+
+// A10 (MVP H7): uniform error envelope -> non-empty string traceId.
+function assertTraceId(json) {
+  assert.ok(json && typeof json === 'object' && json.error, 'error body present');
+  assert.equal(typeof json.error.traceId, 'string', 'error.traceId is a string');
+  assert.ok(json.error.traceId.length > 0, 'error.traceId non-empty');
+}
