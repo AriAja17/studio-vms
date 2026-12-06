@@ -111,6 +111,8 @@ model PaymentAllocation {
 enum FaseABookingStatus {
   PENDING_PAYMENT
   CONFIRMED
+  CHECKED_IN
+  COMPLETED
   CANCELLED
   EXPIRED
 
@@ -255,6 +257,8 @@ model ChildBooking {
   rescheduleCount       Int                 @default(0) @map("reschedule_count")
   confirmedAt           DateTime?           @map("confirmed_at") @db.Timestamptz(6)
   activePriceSnapshotId String?             @map("active_price_snapshot_id") @db.Uuid
+  cancelledAt           DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  cancelNote            String?             @map("cancel_note")
   createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("child_bookings")

@@ -71,6 +71,31 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `booking:read-operational`, lazy `expireOverdueOrder`, 404);
   `orders/order-expiry.job.ts` `OrderExpiryJob` 60s `unref` sanitized swallow
   registered in `AuthModule`; `main.ts` `rawBody:true`.
+- Modul MVP `bookings/` (A9, MVP H6, WF-18/WF-25): `bookings.dto.ts`
+  (`validateListFilter` `?status=&date=&from=&to=`, `YYYY-MM-DD` valid kalender
+  `from<=to`, unknown props invalid; `validateStatusUpdate` exactly
+  `{status:'CHECKED_IN'|'COMPLETED'}`), `bookings.service.ts`
+  (`BookingsService` PrismaClient + `@Optional() @Inject(CLOCK)`; view model
+  `{bookingId,orderId,orderStatus,studioId,studioName,startsAt,endsAt,durationHours
+  (string|null),status,totalAmount,dpAmount,cancelledAt,cancelNote}` money string
+  tanpa data pribadi customer; `listMine` `orders.customerId=customerId`;
+  `listOperational`; `getForViewer` 404 uuid/missing + 403; `cancel`
+  `prisma.$transaction` `SELECT ... FOR UPDATE` child_bookings+orders 404 + 403
+  owner/`booking:cancel:manage` + 409 `BOOKING_NOT_CANCELLABLE`
+  (PENDING_PAYMENT/CONFIRMED) + 409 `BOOKING_ALREADY_STARTED` (`startsAt<=now`)
+  + batas 24h `DP menjadi kredit (dicatat manual, tanpa ledger)` vs `DP hangus`
+  (tepat 24:00:00 kredit; 23:59:59 hangus; tanpa ledger) `CANCELLED` +
+  `cancelled_at`/`cancel_note`, order `CANCELLED`, reservations HELD/CONFIRMED ->
+  `CANCELLED`, return view + note; `updateStatus` hanya `CONFIRMED->CHECKED_IN` +
+  `CHECKED_IN->COMPLETED` 409 `INVALID_STATUS_TRANSITION`, order sinkron,
+  reservations tidak disentuh untuk CHECKED_IN / tetap `CONFIRMED` untuk
+  COMPLETED; `bookings.controller.ts` `@Controller()` + `OriginGuard`
+  `GET /me/bookings` (session) `GET /bookings` (`booking:read-operational`)
+  `GET /bookings/:id` (owner atau `booking:read-operational` via `RbacService`)
+  `POST /bookings/:id/cancel` (owner atau `booking:cancel:manage`)
+  `PATCH /bookings/:id/status` (`booking:read-operational`; **MVP
+  simplification; production uses checkin/checkout-specific permissions**)
+  400 `INVALID_REQUEST`, registered in `AuthModule`; tanpa dependency baru).
 - `apps/api/src/common/http-error.ts` `HttpError` (status, code, message,
   details?) mapped in `HttpErrorFilter` `{ error: { code, message, details? } }`.
 - `PricingService.computeQuote` static alias of pure `computeQuote`;
@@ -94,7 +119,12 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `orders_one_pending_payment_per_customer`, `idempotency_keys`, no FK),
   `20261206030000_a8_payments` (A8 `payment_attempts` + `payment_events`,
   BigInt amount, `provider_ref` unique, `(provider,event_id)` unique
-  `payment_events_provider_event_key`, no FK, no edit old migrations).
+  `payment_events_provider_event_key`, no FK, no edit old migrations),
+  `20261206040000_a9_booking_status` (A9 additive `ALTER TYPE
+  fase_a_booking_status ADD VALUE IF NOT EXISTS 'CHECKED_IN'` + `'COMPLETED'`,
+  `child_bookings.cancelled_at timestamptz`, `child_bookings.cancel_note text`,
+  no edit old migrations; Prisma `FaseABookingStatus` + `ChildBooking.cancelledAt`
+  /`cancelNote`).
 - `test/spike.test.mjs` berisi 13 test konkurensi/XOR/migrasi
   (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `test/a1-foundation.test.mjs` berisi 2 test fondasi A1 (deploy fresh dan
@@ -159,6 +189,17 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   duplicate, late, expiry incl. `OrderExpiryJob.tick`, lazy `GET /orders/:id`,
   FAILED, amount mismatch, already_processed, initiate reuse); regression
   A7 10/10 + A6 19/19 + A4 10/10; bukti `evidence/22-a8-payments.log`.
+- `test/a9-bookings-http.test.mjs` berisi 11 test HTTP A9 H6 (Nest fakes,
+  deterministic `CLOCK`; 401 `/me/bookings`, 403 other customer cancel/read,
+  owner + `booking:read-operational` 200, 24:00:00 vs 23:59:59 boundary,
+  invalid transitions, staff list permission + filters, invalid filter 400,
+  cancel already `CANCELLED` 409, Origin mismatch `CSRF_ORIGIN_REJECTED`) dan
+  `test/a9-bookings-db.test.mjs` berisi 7 test embedded Postgres `vms_a9`
+  (`prisma migrate deploy`, real Prisma + services; cancel >=24h kredit /
+  <24h hangus, order + reservations `CANCELLED`, invalid transition row
+  unchanged, `CONFIRMED->CHECKED_IN->COMPLETED` persisted order sinkron,
+  list filtering); regression A8 14/14 + A7 10/10 + A4 10/10; bukti
+  `evidence/23-a9-bookings.log`.
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).
@@ -174,7 +215,8 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   berdasarkan konfirmasi Owner WF-24 + lingkup MVP; gateway SIMULASI bukan
   gateway asli; tanpa ledger; tanpa perubahan DB-09/DB-10. Auth service A2a, RBAC service-only A3,
   dan audit minimum A3a hanya sesuai otorisasi terbatas yang tercatat; semuanya
-  tetap tanpa HTTP. Adapter SMTP A2-B2 juga tetap tanpa HTTP controller/route.
+  tetap tanpa HTTP. Modul MVP `bookings/` (A9 H6) hanya berdasarkan konfirmasi
+  Owner WF-25 + lingkup MVP; tanpa ledger; tanpa perubahan DB-09/DB-10. Adapter SMTP A2-B2 juga tetap tanpa HTTP controller/route.
   Login/session/guard (`auth_sessions`) kini diotorisasi untuk MVP (WF-18/WF-19,
   Owner ACC 6 Des 2026): implementasi H1 (session server-side + RBAC guard +
   login/logout/me + CSRF Origin) sesuai keputusan WF-19 sudah ada di working tree
