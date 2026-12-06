@@ -1,0 +1,74 @@
+
+===== npm run build =====
+npm notice run studio-vms@0.0.0-spike build
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+
+[exit-code=0]
+
+===== npm run typecheck =====
+npm notice run studio-vms@0.0.0-spike typecheck
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+
+[exit-code=0]
+
+===== node --test apps/api/test/a11-cors-origin.test.mjs =====
+A11-01 PASS parseOrigins_undefined_default=true
+A11-02 PASS parseOrigins_trim_empty_dropped=true
+✔ A11-01 parseOrigins: undefined -> default list (587.1633ms)
+✔ A11-02 parseOrigins: ' http://a.test , ,http://b.test ' -> trimmed, empty dropped (0.691ms)
+PASS A11-03 preflight_listed_origin=204 allow_origin=exact credentials=true method=POST
+✔ A11-03 CORS preflight listed origin http://localhost:3001 -> allow-origin + credentials + method (63.6689ms)
+PASS A11-04 preflight_unlisted_origin=no_allow_origin
+PASS A11-05 app_origin_multi accepts listed origins
+PASS A11-06 unlisted=403 CSRF_ORIGIN_REJECTED missing_origin=allowed
+✔ A11-04 CORS preflight unlisted origin http://evil.test -> no allow-origin header (8.7807ms)
+✔ A11-05 OriginGuard accepts listed second origin from comma-separated APP_ORIGIN (restore env) (1.4896ms)
+✔ A11-06 OriginGuard rejects unlisted origin 403 CSRF_ORIGIN_REJECTED + allows missing Origin (restore env) (2.3347ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3904.8449
+
+[exit-code=0]
+
+===== node --test apps/api/test/a4-auth-session.test.mjs =====
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (592.4576ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (15.2622ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (9.0134ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (12.755ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (14.8761ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (6.4119ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (24.2113ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (46.0259ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (19.6664ms)
+A4-11 PASS set_cookie_attributes=true secure_production_only=true env_restored=true
+✔ A4-11 Set-Cookie attributes; Secure only when NODE_ENV=production (restore env) (12.6942ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (3.8746ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3583.9676
+
+[exit-code=0]

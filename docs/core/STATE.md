@@ -45,3 +45,4 @@ ditulis ulang.
 ## H8 follow-up (F1-F4, 6 Des 2026)
 
 - H8 follow-up (F1-F4): status=all non-ACTIVE 404 unless session+permission; OpenAPI `example: null` removed + strict example test; assisted idempotency namespace `POST /assisted/orders`; `studio:block:resolve` for GET/DELETE studio-blocks; evidence `evidence/26-a10-handoff-fixes.log`.
+- A11 CORS allowlist + multi-origin OriginGuard (`CORS_ORIGINS` / `APP_ORIGIN`, shared `parseOrigins`); evidence `evidence/27-a11-cors.log`.

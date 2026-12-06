@@ -87,6 +87,8 @@ fallback ke `apps/api/src` TypeScript.)
 
 - API `http://localhost:3000`; OpenAPI `http://localhost:3000/docs` +
   `http://localhost:3000/docs/openapi.json`.
+- `$env:APP_ORIGIN='http://localhost:3000,http://localhost:3001'` — comma-separated CSRF OriginGuard allowlist (default `http://localhost:3000`).
+- `$env:CORS_ORIGINS='http://localhost:3000,http://localhost:3001'` — comma-separated CORS allowlist (default `http://localhost:3000,http://localhost:3001`).
 - Akun demo (password `Demo1234!`): `superadmin@demo.vms.local`, `manager@demo.vms.local`,
   `staff@demo.vms.local`, `customer@demo.vms.local`. Seed juga membuat 4 booking demo
   untuk `customer@demo.vms.local`.

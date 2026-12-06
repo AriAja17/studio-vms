@@ -99,6 +99,15 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `PATCH /bookings/:id/status` (`booking:read-operational`; **MVP
   simplification; production uses checkin/checkout-specific permissions**)
   400 `INVALID_REQUEST`, registered in `AuthModule`; tanpa dependency baru).
+- CORS allowlist + multi-origin CSRF OriginGuard: `apps/api/src/common/origins.ts`
+  shared `parseOrigins` (comma-separated, trimmed, empty dropped);
+  `main.ts` `app.enableCors` exact-origin allowlist `CORS_ORIGINS`
+  (default `http://localhost:3000,http://localhost:3001`, `credentials:true`,
+  no `*`, methods GET/POST/PATCH/DELETE/OPTIONS, allowed headers
+  content-type/idempotency-key/x-signature/x-request-id, `maxAge` 600);
+  `OriginGuard` `APP_ORIGIN` comma-separated multi-origin (default
+  `http://localhost:3000`); mutating request with present `Origin` must match
+  one entry exactly else 403 `CSRF_ORIGIN_REJECTED`; missing Origin allowed.
 - `apps/api/src/common/http-error.ts` `HttpError` (status, code, message,
   details?) mapped in `HttpErrorFilter` `{ error: { code, message, traceId, details? } }`.
   A10 (MVP H7): **uniform error envelope with `traceId`**; `traceId` = incoming
