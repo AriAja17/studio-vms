@@ -1,0 +1,205 @@
+studio-vms evidence 21-a7-orders-booking
+generated: 2026-12-06 08:44:10 local; node v26.5.0; branch agent/mvp
+NOTE: verbatim per command; stdout+stderr concatenated (not interleaved); UTF-8; nothing summarized. NOT RUN items listed at end.
+Regression A6 note: `test/a6-availability-pricing.test.mjs` runs 19 tests in this tree (apps/api/AGENTS.md text says 18; actual count 19).
+Commands require generated Prisma client: `npm run prisma:generate` was run before evidence capture (not part of the required list; schema migration is applied by `prisma migrate deploy` inside the embedded-Postgres test).
+
+================================================================
+$ npm run build
+----------------------------------------------------------------
+npm notice run studio-vms@0.0.0-spike build
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+[exit-code] 0
+
+================================================================
+$ npm run typecheck
+----------------------------------------------------------------
+npm notice run studio-vms@0.0.0-spike typecheck
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+[exit-code] 0
+
+================================================================
+$ npm run prisma:validate
+----------------------------------------------------------------
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid 🚀
+npm notice run studio-vms@0.0.0-spike prisma:validate
+npm notice run npm run prisma:validate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:validate
+npm notice run prisma validate --schema prisma/schema.prisma
+Environment variables loaded from .env
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a7-orders-http.test.mjs
+----------------------------------------------------------------
+✔ A7-01 no session -> 401 UNAUTHENTICATED (247.8106ms)
+✔ A7-02 session without order:create -> 403 FORBIDDEN (6.576ms)
+✔ A7-03 missing Idempotency-Key -> 400 IDEMPOTENCY_KEY_REQUIRED (20.2449ms)
+✔ A7-04 invalid body -> 400 INVALID_REQUEST (35.1609ms)
+✔ A7-05 mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (5.9646ms)
+✔ A7-06 success -> 201 with dpAmount + dpDeadlineAt; customerId from session; key from header (6.0965ms)
+✔ A7-07 replay: service returns stored status 200 -> controller returns 200 same body (15.7663ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1282.4635
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a7-orders-booking.test.mjs
+----------------------------------------------------------------
+2026-12-06 08:44:23.314 +07 [16992] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 08:44:23.319 +07 [16992] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 08:44:23.319 +07 [16992] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 08:44:23.399 +07 [3352] LOG:  database system was interrupted; last known up at 2026-12-06 08:43:31 +07
+
+2026-12-06 08:44:23.892 +07 [3352] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 08:44:23.896 +07 [3352] LOG:  redo starts at 0/3FE2A840
+
+2026-12-06 08:44:23.897 +07 [3352] WARNING:  could not open directory "base/1040384": No such file or directory
+2026-12-06 08:44:23.897 +07 [3352] CONTEXT:  WAL redo at 0/3FE2A918 for Database/DROP: dir 1663/1040384
+2026-12-06 08:44:23.897 +07 [3352] WARNING:  some useless files may be left behind in old database directory "base/1040384"
+2026-12-06 08:44:23.897 +07 [3352] CONTEXT:  WAL redo at 0/3FE2A918 for Database/DROP: dir 1663/1040384
+
+2026-12-06 08:44:23.898 +07 [3352] LOG:  invalid record length at 0/3FE2A9A8: expected at least 24, got 0
+
+2026-12-06 08:44:23.898 +07 [3352] LOG:  redo done at 0/3FE2A940 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 08:44:23.917 +07 [14236] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 08:44:23.929 +07 [14236] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.002 s, total=0.024 s; sync files=2, longest=0.002 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/3FE2A9A8, redo lsn=0/3FE2A9A8
+
+2026-12-06 08:44:23.961 +07 [16992] LOG:  database system is ready to accept connections
+
+✔ A7-BOOK-01 concurrency: two parallel createOrder same slot (different customers) -> exactly one wins (4011.4115ms)
+✔ A7-BOOK-02 idempotency: same key + same body twice -> stored body (same orderId, 201), one order (50.231ms)
+✔ A7-BOOK-03 idempotency: same key + different body -> 422 IDEMPOTENCY_KEY_REUSED (17.1975ms)
+✔ A7-BOOK-04 one pending order: second order same customer (different slot) -> 409 ORDER_PENDING_EXISTS (150.0654ms)
+✔ A7-BOOK-05 response contains dpAmount (string) + dpDeadlineAt ~30min after submittedAt (21.2059ms)
+✔ A7-BOOK-06 price snapshot persisted: studio + equipment lines; total = sum(lines) (33.2713ms)
+✔ A7-BOOK-07 reservation rows: STUDIO HELD incl. 2h buffer; EQUIPMENT HELD with quantity (21.458ms)
+2026-12-06 08:44:27.529 +07 [16056] ERROR:  duplicate key value violates unique constraint "orders_one_pending_payment_per_customer"
+2026-12-06 08:44:27.529 +07 [16056] DETAIL:  Key (customer_id)=(048d4bba-eebf-465b-a367-a3b028fccf19) already exists.
+2026-12-06 08:44:27.529 +07 [16056] STATEMENT:  INSERT INTO "public"."orders" ("id","customer_id","channel","status","submitted_at","dp_deadline_at","currency","created_at") VALUES ($1,$2,$3,CAST($4::text AS "public"."fase_a_booking_status"),$5,$6,$7,$8) RETURNING "public"."orders"."id", "public"."orders"."customer_id", "public"."orders"."created_by", "public"."orders"."channel", "public"."orders"."status"::text, "public"."orders"."submitted_at", "public"."orders"."dp_deadline_at", "public"."orders"."grace_expires_at", "public"."orders"."settlement_deadline_at", "public"."orders"."currency", "public"."orders"."created_at"
+
+✔ A7-BOOK-09 concurrency F1: two concurrent createOrder SAME key + same body -> both 201 same body, one order (31.1439ms)
+✔ A7-BOOK-10 concurrency F3: same equipment stock 1 + different studios -> exactly one winner (equipment row lock) (163.0825ms)
+✔ A7-BOOK-08 expireOverdueOrders(future now) -> EXPIRED order + reservations; slot free for new order (58.6582ms)
+2026-12-06 08:44:27.817 +07 [14236] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 08:44:27.838 +07 [14236] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.004 s, sync=0.004 s, total=0.021 s; sync files=4, longest=0.002 s, average=0.001 s; distance=6096 kB, estimate=6096 kB; lsn=0/4041EB68, redo lsn=0/4041EB10
+
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5494.235
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a6-availability-pricing.test.mjs
+----------------------------------------------------------------
+A6-01 PASS available_true=true
+✔ A6-01 available: inside hours, free, no equipment -> available true (224.9731ms)
+A6-02 PASS studio_conflict_held=true
+✔ A6-02 STUDIO_CONFLICT: existing HELD reservation overlapping (5.3106ms)
+A6-03 PASS buffer_2h=true
+✔ A6-03 buffer 2h: CONFIRMED ends 1h before start -> conflict; ends 2h before -> available (5.5865ms)
+A6-04 PASS outside_operating_hours=true
+✔ A6-04 OUTSIDE_OPERATING_HOURS: before open; after close; session crossing close (49.7024ms)
+A6-05 PASS no_hours_row=true
+✔ A6-05 no operating-hours row for that weekday -> OUTSIDE_OPERATING_HOURS (6.6828ms)
+A6-06 PASS start_too_soon=true granularity=true
+✔ A6-06 START_TOO_SOON and INVALID_START_GRANULARITY (82.165ms)
+A6-07 PASS equipment_unavailable=true available_min0=true (available = totalQuantity - used - requested, min 0)
+✔ A6-07 equipment: totalQuantity 4, 3 overlapping -> request 2 EQUIPMENT_UNAVAILABLE; request 1 available (16.2357ms)
+A6-08 PASS non_overlapping_equipment_ignored=true
+✔ A6-08 equipment reservation that does not overlap -> ignored (3.0966ms)
+A6-09 PASS cancelled_expired_ignored=true
+✔ A6-09 CANCELLED / EXPIRED reservations -> ignored (3.7574ms)
+A6-10 PASS invalid_query=400 cases=14
+✔ A6-10 invalid query -> 400 INVALID_REQUEST (149.392ms)
+A6-11 PASS unknown_studio=404 malformed_id=404
+✔ A6-11 unknown studio -> 404; malformed id -> 404 (15.6119ms)
+A6-11b PASS inactive_unknown=404
+✔ A6-11b inactive studio -> 404; inactive/unknown equipment -> 404 (31.2039ms)
+A6-12 PASS quote_350000_dp50000=true
+✔ A6-12 quote: studio 150000 x 2h + equipment 25000 x 1 x 2h = 350000, dpAmount 50000 (43.1644ms)
+A6-13 PASS dp_equals_total_below_min=true
+✔ A6-13 quote: total below 50000 -> dpAmount = total (18.7937ms)
+A6-14 PASS dp_env_override=true restored=true
+✔ A6-14 quote: DP_FIXED_AMOUNT env override honoured (restore env afterwards) (15.8253ms)
+A6-14b PASS dp_empty_invalid=true default_restored=true
+✔ A6-14b DP_FIXED_AMOUNT empty/whitespace -> DP_CONFIG_INVALID; unset -> default 50000 (16.2345ms)
+A6-15 PASS quote_invalid_body=400 cases=16
+✔ A6-15 quote invalid body -> 400 INVALID_REQUEST (205.5236ms)
+A6-15b PASS unknown=404 rate_not_configured=400
+A6-16 PASS computeQuote_pure=true
+✔ A6-15b quote unknown studio -> 404; unknown equipment -> 404; rate not configured -> 400 (31.1988ms)
+✔ A6-16 computeQuote pure computation exported (BigInt internally, string output) (0.9674ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1860.9791
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a4-auth-session.test.mjs
+----------------------------------------------------------------
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (242.3978ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (5.6609ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (12.3848ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (15.7911ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (15.1887ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (17.4913ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (27.9271ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (32.5746ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (20.545ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (11.3649ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1334.9219
+[exit-code] 0
+
+================================================================
+NOT RUN
+----------------------------------------------------------------
+- None. All required commands in task section 6 were run verbatim above.
+- `npm ci` not run (no dependency changes; no new npm dependency added).
+- Real Mailpit integration not relevant to A7. No live production DB.
+- git commit / push NOT performed (task: do not commit/push; orchestrator commits).

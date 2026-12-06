@@ -315,6 +315,24 @@ model OneTimeToken {
   @@map("one_time_tokens")
 }
 
+// --- A7 (MVP H4) idempotency store -----------------------------------------
+// One stored response per (userId, endpoint, key). No FK (A1 style relation-free).
+// response_body is the verbatim JSON response returned on replay.
+model IdempotencyKey {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  endpoint       String
+  key            String
+  requestHash    String   @map("request_hash")
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, endpoint, key], map: "idempotency_keys_user_endpoint_key_key")
+  @@index([createdAt], map: "idempotency_keys_created_at_idx")
+  @@map("idempotency_keys")
+}
+
 // --- A4 (MVP H1) auth sessions ---------------------------------------------
 // Server-side opaque session. Only the SHA-256 hash of the raw cookie token is
 // stored. No FK to users (A1 style is relation-free). TTL/revocation are

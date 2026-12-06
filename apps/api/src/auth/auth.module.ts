@@ -20,6 +20,8 @@ import { AvailabilityService, CLOCK, Clock } from '../availability/availability.
 import { PricingController } from '../pricing/pricing.controller';
 import { PricingService } from '../pricing/pricing.service';
 import { OpenApiController } from '../openapi/openapi.controller';
+import { OrdersController } from '../orders/orders.controller';
+import { OrdersService } from '../orders/orders.service';
 
 export { PRISMA_CLIENT };
 
@@ -32,6 +34,7 @@ export { PRISMA_CLIENT };
     AvailabilityController,
     PricingController,
     OpenApiController,
+    OrdersController,
   ],
   providers: [
     {
@@ -85,6 +88,12 @@ export { PRISMA_CLIENT };
       useFactory: (prisma: PrismaClient, availability: AvailabilityService): PricingService =>
         new PricingService(prisma, availability),
       inject: [PRISMA_CLIENT, AvailabilityService],
+    },
+    {
+      provide: OrdersService,
+      useFactory: (prisma: PrismaClient, availability: AvailabilityService, pricing: PricingService, clock: Clock): OrdersService =>
+        new OrdersService(prisma, availability, pricing, clock),
+      inject: [PRISMA_CLIENT, AvailabilityService, PricingService, CLOCK],
     },
   ],
 })

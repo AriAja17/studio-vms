@@ -133,6 +133,12 @@ export function readDpFixedAmount(env: NodeJS.ProcessEnv = process.env): bigint 
 
 @Injectable()
 export class PricingService {
+  // A7 (MVP H4): expose the pure computation on the service for callers that
+  // run availability separately (e.g. inside an atomic booking transaction).
+  static computeQuote(input: ComputeQuoteInput): Quote {
+    return computeQuote(input);
+  }
+
   constructor(
     private readonly prisma: PrismaClient,
     private readonly availability: AvailabilityService,

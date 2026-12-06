@@ -30,6 +30,27 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 - Modul MVP `openapi/` (A6, WF-22): `openapi-v0.ts` (OpenAPI 3.0.3 hand-written,
   `ErrorEnvelope`), `openapi.controller.ts` `GET /docs` (Swagger UI 5 +
   noscript) + `GET /docs/openapi.json`; registered in `AuthModule`; tanpa dependency baru.
+- Modul MVP `orders/` (A7, MVP H4, WF-18/WF-23): `orders.dto.ts`
+  (`validateCreateOrderBody`, `validateIdempotencyKey`), `orders.service.ts`
+  (`OrdersService.createOrder` atomic `prisma.$transaction`: idempotency replay
+  + `requestHash` sha256 canonical JSON, equipment `FOR UPDATE` id-order,
+  `new AvailabilityService(tx)` H3 rules, one `PENDING_PAYMENT`/customer
+  (`ORDER_PENDING_EXISTS`, partial unique `orders_one_pending_payment_per_customer`),
+  `PricingService.computeQuote`, order + child booking + `price_snapshots`/
+  `price_snapshot_lines`, `resource_reservations` STUDIO+EQUIPMENT `HELD`,
+  `currency=IDR`, `channel=ONLINE`, `dpDeadlineAt=submittedAt+DP_DEADLINE_MINUTES`
+  default 30 (`DP_DEADLINE_CONFIG_INVALID`), `dpAmount=min(DP_FIXED_AMOUNT,total)`,
+  `SLOT_UNAVAILABLE`, `CONFLICT`, `IDEMPOTENCY_KEY_REUSED` 422; race handling
+  `P2034` retry once, `23505`, `23P01`, idempotency concurrent re-read;
+  `expireOverdueOrders` `FOR UPDATE SKIP LOCKED` -> `EXPIRED`; no scheduler),
+  `orders.controller.ts` `POST /orders` + `OriginGuard` + `SessionAuthGuard` +
+  `PermissionsGuard('order:create')`, `Idempotency-Key` required
+  (`IDEMPOTENCY_KEY_REQUIRED` 400), `INVALID_REQUEST` 400, `@Res` 201/replay
+  status; registered in `AuthModule`.
+- `apps/api/src/common/http-error.ts` `HttpError` (status, code, message,
+  details?) mapped in `HttpErrorFilter` `{ error: { code, message, details? } }`.
+- `PricingService.computeQuote` static alias of pure `computeQuote`;
+  `AvailabilityService` accepts `PrismaClient | Prisma.TransactionClient`.
 - `prisma/schema.prisma` memodelkan tabel spike `resource_reservations`,
   `equipment_pools`, `payment_allocations` ditambah sebelas tabel fondasi A1:
   `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `studios`,
@@ -43,7 +64,9 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `20261205030000_a3a_audit_minimum` (audit append-only A3a),
   `20261206000000_a4_auth_sessions` (auth_sessions A4),
   `20261206010000_a5_studio_equipment` (A5 `studios.facilities` +
-  `studio_operating_hours`, same-day hours unique per day, FK cascade).
+  `studio_operating_hours`, same-day hours unique per day, FK cascade),
+  `20261206020000_a7_orders_booking` (A7 partial unique
+  `orders_one_pending_payment_per_customer`, `idempotency_keys`, no FK).
 - `test/spike.test.mjs` berisi 13 test konkurensi/XOR/migrasi
   (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `test/a1-foundation.test.mjs` berisi 2 test fondasi A1 (deploy fresh dan
@@ -93,8 +116,13 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `vms_a5`, `prisma migrate deploy`, seed dua kali; 3 studio + 20 jam + 5 equipment
   + 4 user + 4 role + 4 user_roles stabil, WF-21 `role_permissions` 38 grant stabil/idempotent).
 - `test/a6-availability-pricing.test.mjs` berisi test HTTP A6 H3 availability +
-  quote (Nest fakes, no DB; CLOCK deterministik; 18 test) dan
+  quote (Nest fakes, no DB; CLOCK deterministik; 19 test di tree ini) dan
   `test/a6-openapi.test.mjs` berisi 5 test OpenAPI v0 (dokumen + `/docs`).
+- `test/a7-orders-http.test.mjs` berisi 7 test HTTP A7 H4 `POST /orders`
+  (Nest fakes, no DB) dan `test/a7-orders-booking.test.mjs` berisi 8 test
+  embedded Postgres `vms_a7` (`prisma migrate deploy`, real Prisma + services;
+  konkurensi, idempotency, one-pending, DP+deadline, snapshot, reservations,
+  expire); bukti `evidence/21-a7-orders-booking.log`.
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).

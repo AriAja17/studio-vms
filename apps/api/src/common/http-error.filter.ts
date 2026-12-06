@@ -8,6 +8,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { HttpError } from './http-error';
 
 const DEFAULT_CODES: Record<number, string> = {
   400: 'INVALID_REQUEST',
@@ -45,6 +46,19 @@ export class HttpErrorFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code = 'INTERNAL_ERROR';
     let message = DEFAULT_MESSAGES[500];
+    let details: unknown;
+    let hasDetails = false;
+
+    // A7 (MVP H4): explicit HttpError with stable code + optional safe details.
+    if (exception instanceof HttpError) {
+      status = exception.status;
+      code = exception.code;
+      message = exception.message;
+      details = exception.details;
+      hasDetails = exception.details !== undefined;
+      response.status(status).json({ error: { code, message, ...(hasDetails ? { details } : {}) } });
+      return;
+    }
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -55,7 +69,7 @@ export class HttpErrorFilter implements ExceptionFilter {
       if (typeof payload === 'string') {
         message = payload;
       } else if (payload && typeof payload === 'object') {
-        const record = payload as { code?: unknown; message?: unknown };
+        const record = payload as { code?: unknown; message?: unknown; details?: unknown };
         if (typeof record.code === 'string' && record.code.length > 0) {
           code = record.code;
         }
@@ -64,10 +78,14 @@ export class HttpErrorFilter implements ExceptionFilter {
         } else if (Array.isArray(record.message)) {
           message = record.message.map((entry) => String(entry)).join('; ');
         }
+        if (record.details !== undefined) {
+          details = record.details;
+          hasDetails = true;
+        }
       }
     }
 
     // Never leak stack traces or exception internals for unhandled errors.
-    response.status(status).json({ error: { code, message } });
+    response.status(status).json({ error: { code, message, ...(hasDetails ? { details } : {}) } });
   }
 }

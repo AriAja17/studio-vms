@@ -8,7 +8,7 @@
 //   - equipment stock by overlap [start,end): sum(quantity) + requested
 //     <= totalQuantity per equipment
 import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
-import { PrismaClient, ReservationStatus, StudioOperatingHour } from '@prisma/client';
+import { Prisma, PrismaClient, ReservationStatus, StudioOperatingHour } from '@prisma/client';
 import { EquipmentRequest } from './availability.dto';
 import {
   appTimeZone,
@@ -111,7 +111,8 @@ export function isWithinOperatingHours(
 @Injectable()
 export class AvailabilityService {
   constructor(
-    private readonly prisma: PrismaClient,
+    // Accepts a full PrismaClient or a transaction client (A7 uses `new AvailabilityService(tx)`).
+    private readonly prisma: PrismaClient | Prisma.TransactionClient,
     @Optional() @Inject(CLOCK) private readonly clock?: Clock,
   ) {}
 
