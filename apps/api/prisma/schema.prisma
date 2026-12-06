@@ -188,10 +188,30 @@ model Studio {
   description             String?
   hourlyRate              BigInt?  @map("hourly_rate")
   status                  String
+  facilities              String?
   startGranularityMinutes Int      @map("start_granularity_minutes")
   createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  operatingHours          StudioOperatingHour[]
+
   @@map("studios")
+}
+
+/// A5 (MVP H2): local wall-clock operating hours. `time` without tz is
+/// deliberate. CHECK (opens_at < closes_at) + UNIQUE (studio_id, day_of_week)
+/// are SQL-only, enforced in migration 20261206010000_a5_studio_equipment.
+model StudioOperatingHour {
+  id        String   @id @default(uuid()) @db.Uuid
+  studioId  String   @map("studio_id") @db.Uuid
+  dayOfWeek Int      @map("day_of_week") @db.SmallInt
+  opensAt   DateTime @map("opens_at") @db.Time(6)
+  closesAt  DateTime @map("closes_at") @db.Time(6)
+
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@unique([studioId, dayOfWeek], map: "studio_operating_hours_studio_day_key")
+  @@index([studioId], map: "studio_operating_hours_studio_id_idx")
+  @@map("studio_operating_hours")
 }
 
 model Equipment {

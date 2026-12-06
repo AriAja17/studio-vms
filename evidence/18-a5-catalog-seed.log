@@ -1,0 +1,281 @@
+﻿=== A5 Studio + Equipment CRUD + guards + demo seed (MVP H2) - evidence ===
+Date: 2026-12-06
+Scope: WF-18/WF-20 - MVP H2 (A5). Branch agent/mvp. Coding Gate OPEN untuk lingkup MVP (WF-18); gate penuh Fase A CLOSED.
+No commit/push (orchestrator commits). No new npm dependency. No old migration edited.
+
+=== Pre-checks ===
+- Node v26.5.0 (repo engines node 26.5.0, npm 12.0.1).
+- `npm run prisma:generate` run first so generated Prisma client matches schema (not one of the pasted commands).
+
+=== Commands (exact) and real output (verbatim) ===
+
+$ npm run prisma:generate
+node.exe : npm notice run studio-vms@0.0.0-spike prisma:generate
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...prisma:generate:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run prisma:generate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:generate
+npm notice run prisma generate --schema prisma/schema.prisma
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+Γ£ö Generated Prisma Client (v6.19.3) to .\node_modules\@prisma\client in 130ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+EXIT=0
+
+$ npm run build
+node.exe : npm notice run studio-vms@0.0.0-spike build
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...0.0-spike build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+
+EXIT=0
+
+$ npm run typecheck
+node.exe : npm notice run studio-vms@0.0.0-spike typecheck
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...spike typecheck:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+
+EXIT=0
+
+$ npm run prisma:validate
+node.exe : npm notice run studio-vms@0.0.0-spike prisma:validate
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\Ari\AppData\Roaming\np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...prisma:validate:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run npm run prisma:validate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:validate
+npm notice run prisma validate --schema prisma/schema.prisma
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid ≡ƒÜÇ
+
+EXIT=0
+
+$ node --test apps/api/test/a5-catalog-http.test.mjs
+A5-01 PASS anonymous_active_only=true
+Γ£ö A5-01 GET /studios anonymous returns only active (listActive; inactive never returned) (274.5272ms)
+A5-02 PASS anonymous_status_all=401
+Γ£ö A5-02 GET /studios anonymous ?status=all -> 401 (session required); listAll not called (7.5204ms)
+A5-02b PASS status_all_with_permission=listAll
+Γ£ö A5-02b GET /studios ?status=all with session + studio:read -> listAll (18.0416ms)
+A5-02c PASS status_all_without_permission=403
+Γ£ö A5-02c GET /studios ?status=all with session but without studio:read -> 403 (3.741ms)
+A5-03 PASS create_no_cookie=401
+Γ£ö A5-03 POST /studios without cookie -> 401 UNAUTHENTICATED (25.5847ms)
+A5-04 PASS create_without_permission=403
+Γ£ö A5-04 POST /studios with session but without studio:create -> 403 FORBIDDEN (4.5204ms)
+A5-05 PASS create=201 hourlyRate_bigint=true
+Γ£ö A5-05 POST /studios with studio:create -> 201; service receives parsed input (hourlyRate BigInt) (4.8521ms)
+A5-05b PASS numeric_string_rate_to_bigint=true
+Γ£ö A5-05b POST /studios accepts numeric-string hourlyRate, converts to BigInt (3.4612ms)
+A5-06 PASS empty_name=400 service_not_called=true
+Γ£ö A5-06 POST /studios invalid body (empty name) -> 400 INVALID_REQUEST; service not called (5.2715ms)
+A5-07 PASS day7=400 opens_at_gte_closes_at=400
+Γ£ö A5-07 POST /studios invalid hours (day 7; opensAt >= closesAt) -> 400 (31.3301ms)
+A5-08 PASS unknown_property=400
+Γ£ö A5-08 POST /studios unknown property -> 400 (4.9012ms)
+A5-09 PASS patch_missing=404
+Γ£ö A5-09 PATCH /studios/:id missing -> 404 NOT_FOUND (5.1641ms)
+A5-10 PASS delete_studio=204 deactivate_called=true
+Γ£ö A5-10 DELETE /studios/:id with studio:update -> 204; deactivate called (4.0461ms)
+A5-11 PASS equipment_perm=403 create=201 qty0=400 rate-1=400
+Γ£ö A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; invalid (qty 0, rate -1) -> 400 (76.5697ms)
+A5-11b PASS equipment_active_only=true status_all_guarded=true
+Γ£ö A5-11b GET /equipment anonymous active-only; ?status=all requires equipment:read (64.9894ms)
+A5-12 PASS delete_equipment=204
+Γ£ö A5-12 DELETE /equipment/:id -> 204 (hard delete; equipment:manage) (12.7082ms)
+A5-13 PASS csrf_origin_mismatch=403
+Γ£ö A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (31.5323ms)
+Γä╣ tests 17
+Γä╣ suites 0
+Γä╣ pass 17
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 1660.9104
+
+EXIT=0
+
+$ node --test apps/api/test/a5-seed.test.mjs
+2026-12-06 07:23:17.689 +07 [14732] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 07:23:17.695 +07 [14732] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 07:23:17.696 +07 [14732] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 07:23:17.846 +07 [16016] LOG:  database system was interrupted; last known up at 2026-12-06 07:21:51 +07
+
+2026-12-06 07:23:21.868 +07 [16016] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 07:23:21.874 +07 [16016] LOG:  redo starts at 0/35E566D0
+
+2026-12-06 07:23:21.875 +07 [16016] WARNING:  could not open directory "base/819231": No such file or directory
+2026-12-06 07:23:21.875 +07 [16016] CONTEXT:  WAL redo at 0/35E567A8 for Database/DROP: dir 1663/819231
+2026-12-06 07:23:21.875 +07 [16016] WARNING:  some useless files may be left behind in old database directory "base/819231"
+2026-12-06 07:23:21.875 +07 [16016] CONTEXT:  WAL redo at 0/35E567A8 for Database/DROP: dir 1663/819231
+
+2026-12-06 07:23:21.883 +07 [16016] LOG:  invalid record length at 0/35E5B3C0: expected at least 24, got 0
+
+2026-12-06 07:23:21.883 +07 [16016] LOG:  redo done at 0/35E5B398 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 07:23:21.900 +07 [16572] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 07:23:21.972 +07 [16572] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 6 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.007 s, sync=0.037 s, total=0.082 s; sync files=7, longest=0.007 s, average=0.006 s; distance=19 kB, estimate=19 kB; lsn=0/35E5B3C0, redo lsn=0/35E5B3C0
+
+2026-12-06 07:23:21.987 +07 [14732] LOG:  database system is ready to accept connections
+
+PASS seed_run1 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4
+PASS seed_run2 studios=3 equipment=5 users=4 roles=4 hours=20 user_roles=4
+PASS A5-SEED-01 idempotent counts stable; no grants; no passwords in log
+Γ£ö A5-SEED-01 seed twice -> counts stable; no role_permissions; no passwords logged (8535.3589ms)
+2026-12-06 07:23:26.189 +07 [16572] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 07:23:26.209 +07 [16572] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.006 s, sync=0.004 s, total=0.021 s; sync files=4, longest=0.002 s, average=0.001 s; distance=6030 kB, estimate=6030 kB; lsn=0/3643EEF8, redo lsn=0/3643EEA0
+
+Γä╣ tests 1
+Γä╣ suites 0
+Γä╣ pass 1
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 9673.4663
+
+EXIT=0
+
+$ node --test apps/api/test/a4-auth-session.test.mjs apps/api/test/a2-b3-register-http.test.mjs apps/api/test/a2-account.test.mjs
+2026-12-06 07:23:27.835 +07 [17780] LOG:  starting PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+
+2026-12-06 07:23:27.843 +07 [17780] LOG:  listening on IPv6 address "::1", port 55432
+
+2026-12-06 07:23:27.843 +07 [17780] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+
+2026-12-06 07:23:27.974 +07 [19144] LOG:  database system was interrupted; last known up at 2026-12-06 07:23:26 +07
+
+2026-12-06 07:23:29.030 +07 [19144] LOG:  database system was not properly shut down; automatic recovery in progress
+
+2026-12-06 07:23:29.035 +07 [19144] LOG:  redo starts at 0/3643EEA0
+
+2026-12-06 07:23:29.036 +07 [19144] WARNING:  could not open directory "base/827392": No such file or directory
+2026-12-06 07:23:29.036 +07 [19144] CONTEXT:  WAL redo at 0/3643EF78 for Database/DROP: dir 1663/827392
+2026-12-06 07:23:29.036 +07 [19144] WARNING:  some useless files may be left behind in old database directory "base/827392"
+2026-12-06 07:23:29.036 +07 [19144] CONTEXT:  WAL redo at 0/3643EF78 for Database/DROP: dir 1663/827392
+
+2026-12-06 07:23:29.037 +07 [19144] LOG:  invalid record length at 0/3643F008: expected at least 24, got 0
+
+2026-12-06 07:23:29.037 +07 [19144] LOG:  redo done at 0/3643EFA0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+
+2026-12-06 07:23:29.052 +07 [11284] LOG:  checkpoint starting: end-of-recovery fast wait
+
+2026-12-06 07:23:29.066 +07 [11284] LOG:  checkpoint complete: end-of-recovery fast wait: wrote 0 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.025 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/3643F008, redo lsn=0/3643F008
+
+2026-12-06 07:23:29.081 +07 [17780] LOG:  database system is ready to accept connections
+
+A2_MIGRATE_DEPLOY: deploy ok
+A2-01 PASS hash_only=true expiry_24h=true single_use=true wf16_active_transition=true atomic_consume=true safe_result=true
+Γ£ö A2-01 registration stores only hashes and verification is single-use (WF-16) (4813.2948ms)
+A2-02 PASS assisted_service_only=true idempotent=true setup_single_use=true safe_result=true
+Γ£ö A2-02 assisted find-or-create is service-only and password setup is single-use (180.7658ms)
+A2-03 PASS concurrent_winners=1 used_once=true safe_result=true
+Γ£ö A2-03 concurrent password reset consumption yields exactly one winner (285.0913ms)
+A2-04 PASS expired_rejected=true invalid_rejected=true enumeration_safe=true input_guard=true safe_result=true
+Γ£ö A2-04 expired tokens and unknown emails stay safe and enumeration-free (71.8226ms)
+A2-05 PASS safe_shapes=true no_raw_token_in_logs=true hash_only_db=true
+Γ£ö A2-05 safe result shapes never expose raw tokens or hashes (61.6319ms)
+A2-06 PASS delivery_boundary=true intended_purpose=true
+A2-07 PASS unconfigured_delivery_fail_closed=true no_silent_noop=true
+Γ£ö A2-06 delivery boundary receives intended internal token data (63.3974ms)
+Γ£ö A2-07 unconfigured delivery is fail-closed (no silent noop) (0.6629ms)
+A2-08 PASS register_blocked=true assisted_blocked=true reset_blocked=true no_partial_side_effects=true
+Γ£ö A2-08 register/assisted/reset fail closed before side effects when delivery unconfigured (9.5503ms)
+A2-09 PASS fake_delivery_works=true noop_explicit_opt_in=true noop_non_delivering=true
+Γ£ö A2-09 explicit delivery adapters: Fake works; Noop is opt-in non-delivering (107.1998ms)
+A2-10 PASS reset_enumeration_safe_on_delivery_failure=true identical_shape=true sanitized_signal=true unrelated_not_swallowed=true
+Γ£ö A2-10 password reset stays enumeration-safe when delivery fails for known account (12.0888ms)
+A2-11 PASS non_pending_not_activated=true status_not_overwritten=true token_not_burned=true
+Γ£ö A2-11 non-pending account cannot be activated by verification token (WF-16) (59.3328ms)
+A2-12 PASS already_active_not_overwritten=true timestamp_preserved=true token_not_burned=true
+Γ£ö A2-12 already-active account is not reactivated/overwritten by a valid token (WF-16) (61.0828ms)
+A2-13 PASS concurrent_winner=1 active_state_consistent=true token_used_once=true
+Γ£ö A2-13 concurrent verification yields exactly one winner and consistent ACTIVE state (WF-16) (57.827ms)
+A2-14 PASS no_unrelated_mutation=true no_new_tokens=true
+Γ£ö A2-14 verification does not mutate unrelated fields or create side effects (WF-16) (57.7124ms)
+A2-15 PASS authenticate_eligibility=true pending_null=true unknown_null=true wrong_password_null=true
+Γ£ö A2-15 authenticate eligibility guards: only eligible ACTIVE+verified accounts authenticate (199.15ms)
+2026-12-06 07:23:33.744 +07 [11284] LOG:  checkpoint starting: fast force wait
+
+2026-12-06 07:23:33.769 +07 [11284] LOG:  checkpoint complete: fast force wait: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.011 s, sync=0.006 s, total=0.026 s; sync files=4, longest=0.003 s, average=0.002 s; distance=6027 kB, estimate=6027 kB; lsn=0/36A21CB0, redo lsn=0/36A21C58
+
+B3-INC-03 PASS success=202 generic_body=true delegates=true no_userid_no_status=true
+Γ£ö B3-INC-03 register success returns generic 202 response and delegates to AccountService (420.409ms)
+B3-INC-03 PASS invalid_requests_rejected=true phone_mandatory=true service_not_called=true
+Γ£ö B3-INC-03 rejects missing/invalid fields without calling service (phone mandatory) (129.9902ms)
+B3-INC-03 PASS unknown_fields_rejected=true
+Γ£ö B3-INC-03 rejects unknown fields and does not forward them (3.3804ms)
+B3-INC-03 PASS duplicate_status_202=true duplicate_body_identical=true no_enumeration_oracle=true
+Γ£ö B3-INC-03 duplicate email returns identical generic 202 response (enumeration-safe) (8.529ms)
+B3-INC-03 PASS non_email_p2002_not_suppressed=true
+Γ£ö B3-INC-03 non-email P2002 is not silently suppressed as duplicate (5.1275ms)
+B3-INC-03 PASS delivery_failure_generic_202=true no_oracle=true sanitized_signal=true
+Γ£ö B3-INC-03 SMTP send failure returns generic 202 (no oracle) with sanitized operational signal (10.2507ms)
+B3-INC-03 PASS delivery_not_configured_fail_closed=true no_internal_leak=true
+B3-INC-03 PASS dto_phone_mandatory=true no_new_password_policy=true
+Γ£ö B3-INC-03 TOKEN_DELIVERY_NOT_CONFIGURED remains fail-closed (not oracle) and does not leak internals (5.6137ms)
+Γ£ö B3-INC-03 DTO validation enforces mandatory phone and basic shape only (no new password policy) (0.6846ms)
+A4-01 PASS verify_email_valid=200 verified_true=true
+Γ£ö A4-01 verify-email valid token -> 200 {verified:true} (427.4142ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+Γ£ö A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (13.0536ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+Γ£ö A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (9.147ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+Γ£ö A4-04 login pending/unverified account -> identical 401 body (20.2949ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+Γ£ö A4-05 login success sets session cookie; /auth/me returns user + permissions (17.7875ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+Γ£ö A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (4.3862ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+Γ£ö A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (24.2268ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+Γ£ö A4-08 GET /rbac/roles enforces role:read (29.9497ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+Γ£ö A4-09 mutating request Origin check (CSRF) (15.7774ms)
+A4-10 PASS session_non_active_account_rejected=401
+Γ£ö A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (4.9525ms)
+Γä╣ tests 33
+Γä╣ suites 0
+Γä╣ pass 33
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 7455.7447
+
+EXIT=0

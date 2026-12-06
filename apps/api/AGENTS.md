@@ -13,7 +13,10 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 
 - `src/` hanya berisi bootstrap NestJS dan endpoint `GET /health`, ditambah
   layanan internal `auth/` (A2a), `rbac/` (A3), dan `audit/` (A3a) sesuai
-  otorisasi terbatas Owner.
+  otorisasi terbatas Owner, ditambah modul MVP `catalog/` (A5, WF-18/WF-20):
+  `apps/api/src/catalog/studio.service.ts`, `equipment.service.ts`,
+  `studio.controller.ts`, `equipment.controller.ts`, `studio.dto.ts`,
+  `equipment.dto.ts` (CRUD Studio/Equipment + guards; hanya lingkup MVP).
 - `prisma/schema.prisma` memodelkan tabel spike `resource_reservations`,
   `equipment_pools`, `payment_allocations` ditambah sebelas tabel fondasi A1:
   `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `studios`,
@@ -23,8 +26,11 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `20261204000000_db09_db10_spike` (identik dengan HEAD),
   `20261205000000_oi26_db09_upgrade` (buffer turunan, resource identity, quantity),
   `20261205010000_a1_core_foundation` (sebelas tabel inti A1),
-  `20261205020000_a2_account_foundation` (A2a), dan
-  `20261205030000_a3a_audit_minimum` (audit append-only A3a).
+  `20261205020000_a2_account_foundation` (A2a),
+  `20261205030000_a3a_audit_minimum` (audit append-only A3a),
+  `20261206000000_a4_auth_sessions` (auth_sessions A4),
+  `20261206010000_a5_studio_equipment` (A5 `studios.facilities` +
+  `studio_operating_hours`, same-day hours unique per day, FK cascade).
 - `test/spike.test.mjs` berisi 13 test konkurensi/XOR/migrasi
   (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `test/a1-foundation.test.mjs` berisi 2 test fondasi A1 (deploy fresh dan
@@ -60,6 +66,16 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
 - `docker-compose.mailpit.yml` (isolated) menjalankan Mailpit untuk dev/CI test:
   SMTP `127.0.0.1:1025`, Web UI/API `http://127.0.0.1:8025`, image pinned
   `axllent/mailpit:v1.34.1`, healthcheck `/mailpit readyz`, tanpa kredensial prod.
+- `prisma/seed.mjs` (A5, WF-20): seed demo idempotent (`node apps/api/prisma/seed.mjs`
+  setelah build; DATABASE_URL dari env/.env; `require('../dist/auth/password.service.js')`
+  untuk hashing; fixed UUID; upsert everywhere; empat role builtin **nol grant
+  `role_permissions`**; `studio_operating_hours` deleteMany+createMany; demo users
+  password `Demo1234!` hanya di komentar, tidak dilog; `SEED OK studios=3
+  equipment=5 users=4`).
+- `test/a5-catalog-http.test.mjs` berisi 17 test HTTP A5 (Nest fakes, no DB) dan
+  `test/a5-seed.test.mjs` berisi test seed idempotent (embedded Postgres fresh
+  `vms_a5`, `prisma migrate deploy`, seed dua kali; 3 studio + 20 jam + 5 equipment
+  + 4 user + 4 role + 4 user_roles stabil, nol `role_permissions`).
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).

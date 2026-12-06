@@ -8,14 +8,18 @@ import { SessionService } from './session.service';
 import { SessionAuthGuard } from './session-auth.guard';
 import { SmtpTokenDelivery, loadSmtpConfigFromEnv } from './smtp-token-delivery';
 import { PRISMA_CLIENT } from '../common/prisma-client.token';
+import { EquipmentController } from '../catalog/equipment.controller';
+import { EquipmentService } from '../catalog/equipment.service';
 import { PermissionsGuard } from '../rbac/permissions.guard';
 import { RbacController } from '../rbac/rbac.controller';
 import { RbacService } from '../rbac/rbac.service';
+import { StudioController } from '../catalog/studio.controller';
+import { StudioService } from '../catalog/studio.service';
 
 export { PRISMA_CLIENT };
 
 @Module({
-  controllers: [AuthController, RbacController],
+  controllers: [AuthController, RbacController, StudioController, EquipmentController],
   providers: [
     {
       provide: PRISMA_CLIENT,
@@ -44,6 +48,16 @@ export { PRISMA_CLIENT };
     OriginGuard,
     SessionAuthGuard,
     PermissionsGuard,
+    {
+      provide: StudioService,
+      useFactory: (prisma: PrismaClient): StudioService => new StudioService(prisma),
+      inject: [PRISMA_CLIENT],
+    },
+    {
+      provide: EquipmentService,
+      useFactory: (prisma: PrismaClient): EquipmentService => new EquipmentService(prisma),
+      inject: [PRISMA_CLIENT],
+    },
   ],
 })
 export class AuthModule implements OnModuleDestroy {
