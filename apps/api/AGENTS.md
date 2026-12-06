@@ -252,9 +252,10 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   - **B3** schedule blocks modul `apps/api/src/blocks/` (`StudioBlock`/`EquipmentBlock`;
     migration `20261206050000_a10_resource_blocks`); availability `STUDIO_BLOCKED`
     (block overlap `[start,end+2h)`) + equipment block `[start,end)` reduce stock
-    -> `EQUIPMENT_UNAVAILABLE`; Manager endpoints `POST/GET/DELETE /studio-blocks`
-    (`studio:block:create`) + `POST/GET/DELETE /equipment-blocks`
-    (`equipment:block:manage`); OriginGuard + session + permission; validation 400;
+    -> `EQUIPMENT_UNAVAILABLE`; Manager endpoints `POST /studio-blocks`
+    (`studio:block:create`) + `GET/DELETE /studio-blocks` (`studio:block:resolve`, F4)
+    + `POST/GET/DELETE /equipment-blocks` (`equipment:block:manage`, no
+    equipment resolve code exists); OriginGuard + session + permission; validation 400;
     test `test/b3-schedule-blocks.test.mjs`.
   - **B4** assisted booking `POST /assisted/orders` (OriginGuard + SessionAuthGuard +
     `customer:lookup` + `booking:create:assisted`); `{customer:{email,fullName?,phone?},studioId,startsAt,durationHours,equipment?}`;

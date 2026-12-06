@@ -1,6 +1,6 @@
 // B3 (MVP H8) schedule blocks HTTP. Manager-only; OriginGuard + session + permission.
-//   POST /studio-blocks (studio:block:create); GET /studio-blocks; DELETE /studio-blocks/:id
-//   POST /equipment-blocks (equipment:block:manage); GET /equipment-blocks; DELETE /equipment-blocks/:id
+//   POST /studio-blocks (studio:block:create); GET /studio-blocks (studio:block:resolve); DELETE /studio-blocks/:id (studio:block:resolve)
+//   POST /equipment-blocks (equipment:block:manage); GET /equipment-blocks; DELETE /equipment-blocks/:id (equipment:block:manage)
 import {
   BadRequestException,
   Body,
@@ -57,8 +57,9 @@ export class StudioBlocksController {
     return this.blocks.createStudioBlock(parsed.value, createdBy);
   }
 
+  // F4 (H8 follow-up): reading blocks uses studio:block:resolve, not studio:block:create.
   @Get()
-  @RequirePermissions('studio:block:create')
+  @RequirePermissions('studio:block:resolve')
   async list(
     @Query('studioId') studioId: string | undefined,
     @Query('from') from: string | undefined,
@@ -74,9 +75,10 @@ export class StudioBlocksController {
     return this.blocks.listStudioBlocks(filter);
   }
 
+  // F4 (H8 follow-up): deleting blocks uses studio:block:resolve, not studio:block:create.
   @Delete(':id')
   @HttpCode(204)
-  @RequirePermissions('studio:block:create')
+  @RequirePermissions('studio:block:resolve')
   async remove(@Param('id') id: string): Promise<void> {
     if (!isUuidFormat(id)) throw notFound('Studio block not found.');
     const removed = await this.blocks.deleteStudioBlock(id);
@@ -86,6 +88,8 @@ export class StudioBlocksController {
 
 @Controller('equipment-blocks')
 @UseGuards(OriginGuard, SessionAuthGuard, PermissionsGuard)
+// F4 (H8 follow-up): equipment blocks keep `equipment:block:manage` for
+// POST/GET/DELETE; no `equipment:block:resolve` permission code exists.
 export class EquipmentBlocksController {
   constructor(private readonly blocks: BlocksService) {}
 

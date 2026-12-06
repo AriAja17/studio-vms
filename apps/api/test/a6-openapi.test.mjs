@@ -73,16 +73,68 @@ after(async () => {
   if (app) await app.close();
 });
 
+// F2 (H8 follow-up): a response is only satisfied by a REAL example value,
+// not merely `'example' in response`. `example: null` / `example: undefined`,
+// empty object `{}`, empty array `[]`, `examples: {}`, or `examples` with
+// empty/invalid values does NOT count. Checks response-level `example` and
+// media-type `example` / `examples`.
+function isRealExample(value) {
+  // Real example object; NOT null/undefined; NOT empty object `{}`.
+  if (value === null || value === undefined) return false;
+  if (Array.isArray(value)) return value.length > 0; // NOT empty array `[]`
+  if (typeof value === 'object') return Object.keys(value).length > 0; // NOT empty object `{}`
+  // Non-JSON bodies (e.g. text/html) may use a non-empty string example.
+  if (typeof value === 'string' && value.length > 0) return true;
+  return false;
+}
+
+// F2: an OpenAPI `examples` map VALUE must itself be a real example.
+// Example Object form `{ value: <real> }`, `{ externalValue: <url> }`, `{ $ref }`,
+// or a raw non-empty example value; `{}` / `{ value: null }` / null /
+// `{ summary }`-only entries do NOT count.
+function isRealExamplesMapValue(value) {
+  if (!isRealExample(value)) return false;
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const hasExampleKey = ('value' in value) || ('externalValue' in value) || ('$ref' in value);
+    if (hasExampleKey) {
+      if (isRealExample(value.value)) return true;
+      if (typeof value.externalValue === 'string' && value.externalValue.length > 0) return true;
+      if (typeof value.$ref === 'string' && value.$ref.length > 0) return true;
+      return false; // e.g. `{ value: null }` / `{ value: {} }` with no other real payload
+    }
+    // An Example Object without any `value`/`externalValue`/`$ref` carries no example.
+    // ...but a raw non-empty example object in the map is accepted.
+    return !('summary' in value) && !('description' in value) ? true : false;
+  }
+  return true; // raw non-empty scalar/array example value in the map
+}
+
 function responseHasExample(response) {
   if (!response || typeof response !== 'object') return false;
-  if ('example' in response) return true;
+  // response-level `example` (must be a real value, not null) ...
+  if (isRealExample(response.example)) return true;
   const content = response.content;
   if (!content || typeof content !== 'object') return false;
   for (const media of Object.values(content)) {
-    if (media && typeof media === 'object' && 'example' in media) return true;
-    if (media && typeof media === 'object' && media.examples) return true;
+    if (!media || typeof media !== 'object') continue;
+    // ... or media-type `example` (must be a real value, not null) ...
+    if (isRealExample(media.example)) return true;
+    // ... or a non-empty OpenAPI `examples` map whose VALUES are real examples
+    // (empty `{}` / `[]` entries or `{ value: null }` do not satisfy it).
+    if (media.examples && typeof media.examples === 'object' && !Array.isArray(media.examples)) {
+      const entries = Object.values(media.examples);
+      if (entries.length > 0 && entries.every(isRealExamplesMapValue)) return true;
+    }
   }
   return false;
+}
+
+// F2 exemption: responses with NO BODY are exempt from requiring an example.
+// A 204 No Content response has `response.content === undefined` (no body to
+// illustrate); documented here explicitly instead of silently skipping.
+function responseIsNoContent(status, response) {
+  if (status === '204') return true; // 204 No Content
+  return !!response && typeof response === 'object' && response.content === undefined;
 }
 
 test('A6-OPENAPI-01 document has openapi 3.0.x, info.title, ErrorEnvelope schema', () => {
@@ -126,12 +178,21 @@ test('A6-OPENAPI-03 every path has at least one response; availability + quotes 
   assert.equal(typeof openApiV0.info.description, 'string');
   assert.ok(openApiV0.info.description.length > 0, 'info.description present');
   assert.ok(openApiV0.info.description.includes('Frontend'), 'description targets Frontend');
-  // H8: examples for every path (at least one response example per operation).
+  // H8 + F2 (H8 follow-up): a REAL example object for EVERY response that has
+  // a body (2xx with `content` AND 4xx), not just one per operation. Responses
+  // with no body are exempt: documented no-content check
+  // `response.content === undefined` (e.g. 204 No Content such as /auth/logout).
   for (const [path, entry] of Object.entries(openApiV0.paths)) {
     const operations = METHODS.filter((m) => entry[m]);
     for (const method of operations) {
-      const responses = Object.values(entry[method].responses ?? {});
-      assert.ok(responses.some(responseHasExample), `${method.toUpperCase()} ${path} has no example`);
+      for (const [status, response] of Object.entries(entry[method].responses ?? {})) {
+        // F2 exemption: no-content responses (`response.content === undefined`, 204) need no example.
+        if (responseIsNoContent(status, response)) continue;
+        assert.ok(
+          responseHasExample(response),
+          `${method.toUpperCase()} ${path} ${status} has a body but no real example object`,
+        );
+      }
     }
   }
   // availability GET example

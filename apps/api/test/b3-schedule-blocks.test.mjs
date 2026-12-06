@@ -59,7 +59,8 @@ before(async () => {
   await prisma.equipment.create({ data: { id: EQUIP_ID, name: 'Mic', totalQuantity: 4, rate: 25000n, status: 'ACTIVE' } });
 
   sessionService = new SessionService(prisma);
-  granted = new Set(['studio:block:create', 'equipment:block:manage']);
+  // F4: GET/DELETE /studio-blocks need studio:block:resolve; POST needs studio:block:create.
+  granted = new Set(['studio:block:create', 'studio:block:resolve', 'equipment:block:manage']);
 
   class TestAppModule {}
   Module({
@@ -135,7 +136,42 @@ test('B3 studio blocks CRUD + validation + 403', async () => {
   const forbidden = await request('/studio-blocks', { method: 'POST', cookie, body: { studioId: STUDIO_ID, startsAt: '2026-12-07T04:00:00.000Z', endsAt: '2026-12-07T06:00:00.000Z' } });
   assert.equal(forbidden.res.status, 403);
   assert.equal(forbidden.json.error.code, 'FORBIDDEN');
-  granted.add('studio:block:create'); granted.add('equipment:block:manage');
+  granted.add('studio:block:create'); granted.add('studio:block:resolve'); granted.add('equipment:block:manage');
+});
+
+// F4 (H8 follow-up): GET + DELETE /studio-blocks require studio:block:resolve (not studio:block:create).
+test('F4 GET/DELETE /studio-blocks use studio:block:resolve; equipment blocks keep equipment:block:manage', async () => {
+  // create a block as studio:block:create holder
+  const created = await request('/studio-blocks', { method: 'POST', cookie, body: { studioId: STUDIO_ID, startsAt: '2026-12-07T04:00:00.000Z', endsAt: '2026-12-07T06:00:00.000Z' } });
+  assert.equal(created.res.status, 201, created.text);
+  const blockId = created.json.id;
+
+  // studio:block:create alone is NOT enough for GET or DELETE
+  granted.clear(); granted.add('studio:block:create');
+  const listDenied = await request(`/studio-blocks?studioId=${STUDIO_ID}`, { cookie });
+  assert.equal(listDenied.res.status, 403);
+  assert.equal(listDenied.json.error.code, 'FORBIDDEN');
+  const delDenied = await request(`/studio-blocks/${blockId}`, { method: 'DELETE', cookie });
+  assert.equal(delDenied.res.status, 403);
+  // POST with studio:block:create still works
+  const createdAgain = await request('/studio-blocks', { method: 'POST', cookie, body: { studioId: STUDIO_ID, startsAt: '2026-12-08T04:00:00.000Z', endsAt: '2026-12-08T06:00:00.000Z' } });
+  assert.equal(createdAgain.res.status, 201, createdAgain.text);
+
+  // studio:block:resolve grants GET + DELETE
+  granted.clear(); granted.add('studio:block:resolve');
+  const listOk = await request(`/studio-blocks?studioId=${STUDIO_ID}`, { cookie });
+  assert.equal(listOk.res.status, 200);
+  assert.ok(listOk.json.some((b) => b.id === blockId));
+  const delOk = await request(`/studio-blocks/${blockId}`, { method: 'DELETE', cookie });
+  assert.equal(delOk.res.status, 204);
+
+  // equipment blocks keep equipment:block:manage (no resolve code exists)
+  granted.clear(); granted.add('equipment:block:manage');
+  const eqList = await request(`/equipment-blocks?equipmentId=${EQUIP_ID}`, { cookie });
+  assert.equal(eqList.res.status, 200);
+
+  // restore full grant set for subsequent tests
+  granted.clear(); granted.add('studio:block:create'); granted.add('studio:block:resolve'); granted.add('equipment:block:manage');
 });
 
 test('B3 equipment blocks CRUD + validation + 403', async () => {
@@ -159,7 +195,7 @@ test('B3 equipment blocks CRUD + validation + 403', async () => {
   granted.clear();
   const forbidden = await request('/equipment-blocks', { method: 'POST', cookie, body: { equipmentId: EQUIP_ID, quantity: 1, startsAt: '2026-12-07T03:00:00.000Z', endsAt: '2026-12-07T05:00:00.000Z' } });
   assert.equal(forbidden.res.status, 403);
-  granted.add('studio:block:create'); granted.add('equipment:block:manage');
+  granted.add('studio:block:create'); granted.add('studio:block:resolve'); granted.add('equipment:block:manage');
 });
 
 test('B3 availability: studio block -> STUDIO_BLOCKED; equipment block reduces stock -> EQUIPMENT_UNAVAILABLE', async () => {

@@ -6,6 +6,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -15,6 +16,7 @@ import {
   Post,
   Query,
   Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
@@ -61,8 +63,8 @@ export class EquipmentController {
     return this.equipment.listActive();
   }
 
-  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 for anonymous;
-  // `?status=all` requires session + equipment:read to expose them.
+  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 unless
+  // `?status=all` + valid session + equipment:read; otherwise 404 (never 401).
   @Get(':id')
   async get(
     @Param('id') id: string,
@@ -73,7 +75,20 @@ export class EquipmentController {
     if (!equipment) throw notFound('Equipment not found.');
     if (equipment.status !== 'ACTIVE') {
       if (status !== 'all') throw notFound('Equipment not found.');
-      await this.requireStatusAllAccess(request, 'equipment:read');
+      // F1 (H8 follow-up): non-ACTIVE + status=all is returned only to a caller
+      // with a valid session AND equipment:read; unauthenticated (401) /
+      // forbidden (403) from `requireStatusAllAccess` becomes 404 NOT_FOUND
+      // (never 401 for this case); any other (DB/runtime) error is rethrown
+      // -> 500. `requireStatusAllAccess` still enforces session + permission on
+      // the authorized path (unchanged behavior for `?status=all` lists).
+      try {
+        await this.requireStatusAllAccess(request, 'equipment:read');
+      } catch (err) {
+        if (err instanceof UnauthorizedException || err instanceof ForbiddenException) {
+          throw notFound('Equipment not found.');
+        }
+        throw err;
+      }
     }
     return equipment;
   }

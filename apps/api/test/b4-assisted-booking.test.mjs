@@ -40,7 +40,7 @@ const EXISTING_EMAIL = `existing-${randomUUID()}@example.test`;
 const NOW = new Date('2026-12-06T00:00:00.000Z');
 const BOOK_START = '2026-12-07T03:00:00.000Z'; // Monday 10:00 local Jakarta, 2h in hours
 
-let instance; let prisma; let app; let baseUrl; let sessionService; let granted; let savedDatabaseUrl; let savedAppTz; let savedDp; let savedDeadline; let savedAvailabilityNow;
+let instance; let prisma; let app; let baseUrl; let sessionService; let granted; let ordersService; let savedDatabaseUrl; let savedAppTz; let savedDp; let savedDeadline; let savedAvailabilityNow;
 
 function urlFor(database) { const u = new URL(config().url); u.pathname = `/${database}`; return u.toString(); }
 async function adminClient() { const u = new URL(config().url); return new pg.Client({ host: '127.0.0.1', port: config().port, user: config().user, password: decodeURIComponent(u.password), database: 'postgres' }); }
@@ -71,6 +71,7 @@ before(async () => {
   const availability = new AvailabilityService(prisma, () => new Date(NOW.getTime()));
   const pricing = new PricingService(prisma, availability);
   const orders = new OrdersService(prisma, availability, pricing, () => new Date(NOW.getTime()));
+  ordersService = orders;
 
   class TestAppModule {}
   Module({
@@ -179,4 +180,54 @@ test('B4 validation -> 400', async () => {
     assert.equal(r.res.status, 400, `expected 400 for ${JSON.stringify(body)} got ${r.res.status} ${r.text}`);
     assert.equal(r.json.error.code === 'INVALID_REQUEST' || r.json.error.code === 'IDEMPOTENCY_KEY_REQUIRED', true);
   }
+});
+
+// F3 (H8 follow-up): same Idempotency-Key on POST /orders vs POST /assisted/orders
+// must NOT cross-replay; idempotency is namespaced per endpoint.
+test('F3 same Idempotency-Key on online + assisted for same customer never replays across endpoints', async () => {
+  const key = `f3-${randomUUID()}`;
+  const email = `f3-${randomUUID()}@example.test`;
+  const customer = await prisma.user.create({ data: { fullName: 'F3 Customer', email, accountStatus: 'ACTIVE', emailVerifiedAt: new Date(), phone: null, passwordHash: null } });
+
+  // distinct slots not used by earlier tests in this file (studio conflicts are cross-customer)
+  const slotA = '2026-12-09T03:00:00.000Z'; // Wednesday 10:00 local
+  const slotB = '2026-12-09T05:00:00.000Z'; // Wednesday 12:00 local
+
+  // 1) online order POST /orders (default endpoint namespace) with key K for customer C
+  const online = await ordersService.createOrder(customer.id, key, { studioId: STUDIO_ID, startsAt: new Date(slotA), durationHours: 2, equipment: [] });
+  assert.equal(online.status, 201);
+  const onlineOrderId = online.body.orderId;
+
+  // free the customer + slot (test targets idempotency namespace, not pending-order rules)
+  await prisma.order.update({ where: { id: onlineOrderId }, data: { status: 'CANCELLED' } });
+  await prisma.childBooking.updateMany({ where: { orderId: onlineOrderId }, data: { status: 'CANCELLED' } });
+  await prisma.resourceReservation.updateMany({ where: { orderId: onlineOrderId }, data: { status: 'CANCELLED' } });
+
+  // 2) assisted order POST /assisted/orders with the SAME key K for the SAME customer
+  const assistedBody = { customer: { email }, studioId: STUDIO_ID, startsAt: slotB, durationHours: 2 };
+  const r = await request('/assisted/orders', { cookie, idempotencyKey: key, body: assistedBody });
+  assert.equal(r.res.status, 201, r.text);
+  // assisted creates its own order; never returns the online order's body
+  assert.notEqual(r.json.orderId, onlineOrderId);
+  assert.equal(r.json.customerId, customer.id);
+  assert.notEqual(r.json.childBookingId, online.body.childBookingId);
+  assert.equal(r.json.status, 'PENDING_PAYMENT');
+
+  // idempotency keys stored under SEPARATE endpoint namespaces for same user+key
+  const stored = await prisma.idempotencyKey.findMany({ where: { userId: customer.id, key } });
+  const endpoints = stored.map((s) => s.endpoint).sort();
+  assert.deepEqual(endpoints, ['POST /assisted/orders', 'POST /orders']);
+  const assistedStored = stored.find((s) => s.endpoint === 'POST /assisted/orders');
+  assert.equal(assistedStored.responseBody.orderId, r.json.orderId);
+  assert.notEqual(assistedStored.responseBody.orderId, onlineOrderId);
+
+  // replay assisted with same key -> own stored assisted response, not online body
+  const replay = await request('/assisted/orders', { cookie, idempotencyKey: key, body: assistedBody });
+  assert.equal(replay.res.status, 201, replay.text);
+  assert.equal(replay.json.orderId, r.json.orderId);
+  assert.notEqual(replay.json.orderId, onlineOrderId);
+
+  // online replay still replays online order under its own namespace
+  const onlineReplay = await ordersService.createOrder(customer.id, key, { studioId: STUDIO_ID, startsAt: new Date(slotA), durationHours: 2, equipment: [] });
+  assert.equal(onlineReplay.body.orderId, onlineOrderId);
 });

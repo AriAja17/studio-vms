@@ -413,7 +413,7 @@ Endpoints grouped by role:
 **Staff / Manager (session + permission):**
 - catalog writes: POST/PATCH/DELETE /studios, POST/PATCH/DELETE /equipment (studio:create/studio:update, equipment:manage); ?status=all (studio:read/equipment:read)
 - bookings operational: GET /bookings (booking:read-operational), GET /bookings/{id}, PATCH /bookings/{id}/status (booking:read-operational), POST /bookings/{id}/cancel (booking:cancel:manage)
-- schedule blocks (Manager): POST/GET/DELETE /studio-blocks (studio:block:create); POST/GET/DELETE /equipment-blocks (equipment:block:manage)
+- schedule blocks (Manager): POST /studio-blocks (studio:block:create); GET/DELETE /studio-blocks (studio:block:resolve); POST/GET/DELETE /equipment-blocks (equipment:block:manage)
 - assisted booking: POST /assisted/orders (customer:lookup + booking:create:assisted; Idempotency-Key or server uuid)
 - rbac: GET /rbac/roles (role:read)
 
@@ -540,7 +540,8 @@ export const openApiV0 = {
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
         responses: {
-          '204': { description: 'Logged out.', example: null },
+          // F2 (H8 follow-up): 204 no-content response has no body; no example (and no `example: null`).
+          '204': { description: 'Logged out.' },
         },
       },
     },
@@ -573,7 +574,7 @@ export const openApiV0 = {
           sessionCookie,
         ],
         responses: {
-          '200': { description: 'Studio list.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/Studio' } }, example: [] } } },
+          '200': { description: 'Studio list.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/Studio' } }, example: [studioExample] } } },
           '401': unauthenticated,
           '403': forbidden,
         },
@@ -593,7 +594,7 @@ export const openApiV0 = {
           },
         },
         responses: {
-          '201': { description: 'Created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' } } } },
+          '201': { description: 'Created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Studio' }, example: studioExample } } },
           '400': invalidRequest,
           '401': unauthenticated,
           '403': forbidden,
@@ -700,7 +701,7 @@ export const openApiV0 = {
           sessionCookie,
         ],
         responses: {
-          '200': { description: 'Equipment list.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/Equipment' } }, example: [] } } },
+          '200': { description: 'Equipment list.', content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/Equipment' } }, example: [equipmentExample] } } },
           '401': unauthenticated,
           '403': forbidden,
         },
@@ -712,7 +713,7 @@ export const openApiV0 = {
         parameters: [sessionCookie],
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
         responses: {
-          '201': { description: 'Created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' } } } },
+          '201': { description: 'Created.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Equipment' }, example: equipmentExample } } },
           '400': invalidRequest,
           '401': unauthenticated,
           '403': forbidden,
@@ -1029,7 +1030,7 @@ export const openApiV0 = {
     '/studio-blocks': {
       get: {
         tags: ['blocks'],
-        summary: 'List studio schedule blocks (studio:block:create)',
+        summary: 'List studio schedule blocks (studio:block:resolve)',
         security: [{ sessionCookie: [] }],
         parameters: [
           sessionCookie,
@@ -1058,7 +1059,7 @@ export const openApiV0 = {
       parameters: [idParam],
       delete: {
         tags: ['blocks'],
-        summary: 'Delete studio schedule block (studio:block:create)',
+        summary: 'Delete studio schedule block (studio:block:resolve)',
         security: [{ sessionCookie: [] }],
         parameters: [sessionCookie],
         responses: { '204': { description: 'Deleted.' }, '400': invalidRequest, '401': unauthenticated, '403': forbidden, '404': notFound },

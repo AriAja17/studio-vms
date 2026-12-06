@@ -6,6 +6,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -15,6 +16,7 @@ import {
   Post,
   Query,
   Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
@@ -61,8 +63,8 @@ export class StudioController {
     return this.studios.listActive();
   }
 
-  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 for anonymous;
-  // `?status=all` requires session + studio:read to expose them.
+  // Public; 404 NOT_FOUND if missing. Non-ACTIVE records 404 unless
+  // `?status=all` + valid session + studio:read; otherwise 404 (never 401).
   @Get(':id')
   async get(
     @Param('id') id: string,
@@ -73,7 +75,20 @@ export class StudioController {
     if (!studio) throw notFound('Studio not found.');
     if (studio.status !== 'ACTIVE') {
       if (status !== 'all') throw notFound('Studio not found.');
-      await this.requireStatusAllAccess(request, 'studio:read');
+      // F1 (H8 follow-up): non-ACTIVE + status=all is returned only to a caller
+      // with a valid session AND studio:read; unauthenticated (401) / forbidden
+      // (403) from `requireStatusAllAccess` becomes 404 NOT_FOUND (never 401
+      // for this case); any other (DB/runtime) error is rethrown -> 500.
+      // `requireStatusAllAccess` still enforces session + permission on the
+      // authorized path (unchanged behavior for `?status=all` lists).
+      try {
+        await this.requireStatusAllAccess(request, 'studio:read');
+      } catch (err) {
+        if (err instanceof UnauthorizedException || err instanceof ForbiddenException) {
+          throw notFound('Studio not found.');
+        }
+        throw err;
+      }
     }
     return studio;
   }

@@ -3,7 +3,8 @@
 // Find-or-create customer (AccountService.findOrCreateAssistedCustomer;
 // fullName required when creating) then create order through the same
 // OrdersService.createOrder flow. Idempotency key derived from a required
-// `Idempotency-Key` header, else a server-generated uuid. Response = POST
+// `Idempotency-Key` header, else a server-generated uuid. Idempotency namespace
+// `POST /assisted/orders` (separate from `POST /orders`, F3). Response = POST
 // /orders response + customerId.
 import { BadRequestException, Body, Controller, Headers, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -16,7 +17,7 @@ import { RequirePermissions } from '../rbac/require-permissions.decorator';
 import { EquipmentRequest } from '../availability/availability.dto';
 import { mergeEquipmentRequests } from '../availability/availability.service';
 import { validateIdempotencyKey } from './orders.dto';
-import { OrdersService } from './orders.service';
+import { ASSISTED_ORDER_ENDPOINT, OrdersService } from './orders.service';
 
 interface AuthedRequest {
   user?: { id: string };
@@ -147,12 +148,19 @@ export class AssistedOrdersController {
       throw error;
     }
 
-    const order = await this.orders.createOrder(customerId, idempotencyKey, {
-      studioId: parsed.studioId,
-      startsAt: parsed.startsAt,
-      durationHours: parsed.durationHours,
-      equipment: parsed.equipment,
-    });
+    // F3 (H8 follow-up): separate idempotency namespace; a key used on
+    // POST /orders must not replay across POST /assisted/orders.
+    const order = await this.orders.createOrder(
+      customerId,
+      idempotencyKey,
+      {
+        studioId: parsed.studioId,
+        startsAt: parsed.startsAt,
+        durationHours: parsed.durationHours,
+        equipment: parsed.equipment,
+      },
+      ASSISTED_ORDER_ENDPOINT, // 'POST /assisted/orders'
+    );
 
     response.status(order.status).json({ ...order.body, customerId });
   }

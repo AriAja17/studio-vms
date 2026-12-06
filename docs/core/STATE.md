@@ -41,3 +41,7 @@ ditulis ulang.
 ## H2 follow-up (WF-21, 6 Des 2026)
 
 - H2 follow-up WF-21 (demo seed grants added): `apps/api/prisma/seed.mjs` upserts `role_permissions` untuk role demo (SUPER_ADMIN 8 + MANAGER 12 + STAFF 8 + CUSTOMER 10 = **38** total; no critical permissions; `RbacService.ensureSeed()` keeps zero grants); `SEED OK studios=3 equipment=5 users=4 grants=38`; bukti `evidence/19-a5-demo-role-grants.log`.
+
+## H8 follow-up (F1-F4, 6 Des 2026)
+
+- H8 follow-up (F1-F4): status=all non-ACTIVE 404 unless session+permission; OpenAPI `example: null` removed + strict example test; assisted idempotency namespace `POST /assisted/orders`; `studio:block:resolve` for GET/DELETE studio-blocks; evidence `evidence/26-a10-handoff-fixes.log`.

@@ -22,6 +22,11 @@ import { HttpError } from '../common/http-error';
 import { CreateOrderInput } from './orders.dto';
 
 export const ORDER_ENDPOINT = 'POST /orders';
+// F3 (H8 follow-up): idempotency keys are namespaced per endpoint; the same
+// Idempotency-Key on POST /orders vs POST /assisted/orders must never
+// cross-replay. `createOrder` receives the endpoint/namespace (default
+// ORDER_ENDPOINT); `AssistedOrdersController` passes 'POST /assisted/orders'.
+export const ASSISTED_ORDER_ENDPOINT = 'POST /assisted/orders';
 export const DEFAULT_DP_DEADLINE_MINUTES = 30;
 export const DP_DEADLINE_CONFIG_INVALID = 'DP_DEADLINE_CONFIG_INVALID';
 
@@ -200,7 +205,12 @@ export class OrdersService {
   // `this.availability` / `this.pricing` are injected (constructor contract);
   // order availability runs on `new AvailabilityService(tx)` and pricing uses
   // the pure `PricingService.computeQuote`, both on the atomic transaction.
-  async createOrder(customerId: string, idempotencyKey: string, input: CreateOrderInput): Promise<CreateOrderResult> {
+  async createOrder(
+    customerId: string,
+    idempotencyKey: string,
+    input: CreateOrderInput,
+    endpoint: string = ORDER_ENDPOINT,
+  ): Promise<CreateOrderResult> {
     const requestHash = requestHashFor(input);
     const deadlineMinutes = readDpDeadlineMinutes();
     const dpFixedAmount = readDpFixedAmount();
@@ -210,7 +220,7 @@ export class OrdersService {
     // eslint-disable-next-line no-constant-condition
     while (true) {
       try {
-        return await this.runOnce(customerId, idempotencyKey, input, requestHash, now, deadlineMinutes, dpFixedAmount);
+        return await this.runOnce(customerId, idempotencyKey, input, requestHash, now, deadlineMinutes, dpFixedAmount, endpoint);
       } catch (err) {
         // F1: on any unique violation in this flow, re-read idempotency_keys by
         // (user_id, endpoint, key) FIRST; concurrent same key + same body replays
@@ -226,13 +236,13 @@ export class OrdersService {
           (err instanceof HttpError && (err.code === 'ORDER_PENDING_EXISTS' || err.code === 'SLOT_UNAVAILABLE')) ||
           isExclusionViolation(err);
         if (isUniqueRace || isOrderOrSlotConflict) {
-          const replay = await this.findReplay(customerId, idempotencyKey, requestHash);
+          const replay = await this.findReplay(customerId, idempotencyKey, requestHash, endpoint);
           if (replay) return replay;
         }
 
         // Concurrent same key: re-read stored row, retry a few times if not visible.
         if (err instanceof IdempotencyConcurrent || isUniqueViolationIdempotency(err)) {
-          return this.replayStoredOrThrow(customerId, idempotencyKey, requestHash);
+          return this.replayStoredOrThrow(customerId, idempotencyKey, requestHash, endpoint);
         }
         // `ORDER_PENDING_EXISTS` from pre-check: rethrow after idempotency re-read.
         if (err instanceof HttpError && err.code === 'ORDER_PENDING_EXISTS') throw err;
@@ -267,10 +277,10 @@ export class OrdersService {
 
   // Re-read stored idempotency row; same hash -> replay, different -> 422,
   // retry a few times if not yet visible; null if no row. F1.
-  private async findReplay(customerId: string, idempotencyKey: string, requestHash: string): Promise<CreateOrderResult | null> {
+  private async findReplay(customerId: string, idempotencyKey: string, requestHash: string, endpoint: string = ORDER_ENDPOINT): Promise<CreateOrderResult | null> {
     for (let attempt = 0; attempt < IDEMPOTENT_REREAD_RETRIES; attempt += 1) {
       const stored = await this.prisma.idempotencyKey.findUnique({
-        where: { userId_endpoint_key: { userId: customerId, endpoint: ORDER_ENDPOINT, key: idempotencyKey } },
+        where: { userId_endpoint_key: { userId: customerId, endpoint, key: idempotencyKey } },
       });
       if (stored) {
         if (stored.requestHash !== requestHash) {
@@ -288,8 +298,9 @@ export class OrdersService {
     customerId: string,
     idempotencyKey: string,
     requestHash: string,
+    endpoint: string = ORDER_ENDPOINT,
   ): Promise<CreateOrderResult> {
-    const replay = await this.findReplay(customerId, idempotencyKey, requestHash);
+    const replay = await this.findReplay(customerId, idempotencyKey, requestHash, endpoint);
     if (replay) return replay;
     throw new HttpError(409, 'CONFLICT', 'Concurrent request with the same idempotency key is still in progress.');
   }
@@ -302,11 +313,12 @@ export class OrdersService {
     now: Date,
     deadlineMinutes: number,
     dpFixedAmount: bigint,
+    endpoint: string = ORDER_ENDPOINT,
   ): Promise<CreateOrderResult> {
     return this.prisma.$transaction(async (tx) => {
       // 1. Idempotency replay.
       const existingKey = await tx.idempotencyKey.findUnique({
-        where: { userId_endpoint_key: { userId: customerId, endpoint: ORDER_ENDPOINT, key: idempotencyKey } },
+        where: { userId_endpoint_key: { userId: customerId, endpoint, key: idempotencyKey } },
       });
       if (existingKey) {
         if (existingKey.requestHash !== requestHash) {
@@ -503,7 +515,7 @@ export class OrdersService {
         await tx.idempotencyKey.create({
           data: {
             userId: customerId,
-            endpoint: ORDER_ENDPOINT,
+            endpoint,
             key: idempotencyKey,
             requestHash,
             responseStatus: 201,

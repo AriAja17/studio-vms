@@ -475,6 +475,98 @@ test('A5-H8-02 GET /equipment/:id anonymous: active 200, inactive 404', async ()
   console.log('A5-H8-02 PASS equipment_detail_active=200 inactive_anonymous=404');
 });
 
+// F1 (H8 follow-up): GET /studios/:id with ?status=all on a NON-ACTIVE record.
+test('F1 GET /studios/:id ?status=all non-ACTIVE: anonymous 404; authorized 200; authorized-without-permission 404; active anonymous 200', async () => {
+  fakeStudios.studio = INACTIVE_STUDIO_VIEW;
+  const id = INACTIVE_STUDIO_VIEW.id;
+
+  // anonymous inactive + status=all -> 404 (never 401/403; no disclosure)
+  const anon = await request(`/studios/${id}?status=all`);
+  assert.equal(anon.res.status, 404);
+  assert.equal(anon.json.error.code, 'NOT_FOUND');
+  assertTraceId(anon.json);
+
+  // authorized inactive (valid session + studio:read) + status=all -> 200
+  const authorized = await request(`/studios/${id}?status=all`, { cookie: await loginCookie(['studio:read']) });
+  assert.equal(authorized.res.status, 200);
+  assert.equal(authorized.json.status, 'INACTIVE');
+
+  // authorized-without-permission inactive + status=all -> 404 (never 403)
+  const noPerm = await request(`/studios/${id}?status=all`, { cookie: await loginCookie([]) });
+  assert.equal(noPerm.res.status, 404);
+  assert.equal(noPerm.json.error.code, 'NOT_FOUND');
+
+  // session + permission but record missing -> 404
+  fakeStudios.studio = null;
+  const missing = await request(`/studios/${id}?status=all`, { cookie: await loginCookie(['studio:read']) });
+  assert.equal(missing.res.status, 404);
+
+  // anonymous active + status=all -> 200 public
+  fakeStudios.studio = STUDIO_VIEW;
+  const anonActive = await request(`/studios/${STUDIO_VIEW.id}?status=all`);
+  assert.equal(anonActive.res.status, 200);
+  assert.equal(anonActive.json.status, 'ACTIVE');
+
+  console.log('F1 PASS studio status=all non-active 404/200 rules');
+});
+
+// F1 (H8 follow-up): GET /equipment/:id with ?status=all on a NON-ACTIVE record.
+test('F1 GET /equipment/:id ?status=all non-ACTIVE: anonymous 404; authorized 200; authorized-without-permission 404; active anonymous 200', async () => {
+  const inactive = { ...EQUIPMENT_VIEW, id: 'equip-old', status: 'INACTIVE' };
+  fakeEquipment.equipment = inactive;
+
+  // anonymous inactive + status=all -> 404
+  const anon = await request(`/equipment/${inactive.id}?status=all`);
+  assert.equal(anon.res.status, 404);
+  assert.equal(anon.json.error.code, 'NOT_FOUND');
+  assertTraceId(anon.json);
+
+  // authorized inactive (valid session + equipment:read) + status=all -> 200
+  const authorized = await request(`/equipment/${inactive.id}?status=all`, { cookie: await loginCookie(['equipment:read']) });
+  assert.equal(authorized.res.status, 200);
+  assert.equal(authorized.json.status, 'INACTIVE');
+
+  // authorized-without-permission inactive + status=all -> 404
+  const noPerm = await request(`/equipment/${inactive.id}?status=all`, { cookie: await loginCookie([]) });
+  assert.equal(noPerm.res.status, 404);
+  assert.equal(noPerm.json.error.code, 'NOT_FOUND');
+
+  // session + permission but record missing -> 404
+  fakeEquipment.equipment = null;
+  const missing = await request(`/equipment/${inactive.id}?status=all`, { cookie: await loginCookie(['equipment:read']) });
+  assert.equal(missing.res.status, 404);
+
+  // anonymous active + status=all -> 200 public
+  fakeEquipment.equipment = EQUIPMENT_VIEW;
+  const anonActive = await request(`/equipment/${EQUIPMENT_VIEW.id}?status=all`);
+  assert.equal(anonActive.res.status, 200);
+  assert.equal(anonActive.json.status, 'ACTIVE');
+
+  console.log('F1 PASS equipment status=all non-active 404/200 rules');
+});
+
+// F1 round-2: only auth failures (401/403) map to 404; unexpected DB/runtime
+// errors from requireStatusAllAccess must propagate -> 500, NOT become 404.
+test('F1 non-ACTIVE ?status=all: unexpected error from permission check -> 500, not 404', async () => {
+  const inactiveStudio = INACTIVE_STUDIO_VIEW;
+  fakeStudios.studio = inactiveStudio;
+  const cookie = await loginCookie(['studio:read']);
+  const orig = fakeRbac.hasPermission;
+  fakeRbac.hasPermission = async () => { throw new Error('boom: database unavailable'); };
+  try {
+    const r = await request(`/studios/${inactiveStudio.id}?status=all`, { cookie });
+    assert.equal(r.res.status, 500, r.text);
+    assert.notEqual(r.res.status, 404);
+    assert.equal(r.json.error.code, 'INTERNAL_ERROR');
+    assertTraceId(r.json);
+  } finally {
+    delete fakeRbac.hasPermission;
+    assert.equal(fakeRbac.hasPermission, orig);
+    fakeStudios.studio = STUDIO_VIEW;
+  }
+  console.log('F1 PASS unexpected error -> 500 not 404');
+});
+
 // A10 (MVP H7): uniform error envelope -> non-empty string traceId.
 function assertTraceId(json) {
   assert.ok(json && typeof json === 'object' && json.error, 'error body present');
