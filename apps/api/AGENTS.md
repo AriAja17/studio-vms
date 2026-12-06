@@ -47,6 +47,30 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `PermissionsGuard('order:create')`, `Idempotency-Key` required
   (`IDEMPOTENCY_KEY_REQUIRED` 400), `INVALID_REQUEST` 400, `@Res` 201/replay
   status; registered in `AuthModule`.
+- Modul MVP `payments/` (A8, MVP H5, WF-18/WF-24): `payment-gateway.ts`
+  (`PaymentGateway`, `CheckoutInput/Result`, `PaymentEvent`, `PAYMENT_GATEWAY`),
+  `simulated-payment-gateway.ts` (`SIMULATED`, `sim_`+UUID, `checkout_url
+  https://sim.payments.local/checkout/...`, HMAC-SHA256 `sha256=<hex>`
+  `timingSafeEqual` length-check-first over raw bytes, **secret env
+  `PAYMENT_WEBHOOK_SECRET` only, never persisted or logged**, unset/empty ->
+  `PAYMENT_WEBHOOK_SECRET_NOT_CONFIGURED`, invalid -> null -> `INVALID_SIGNATURE`
+  401, malformed -> `INVALID_WEBHOOK_PAYLOAD` 400, `signSimulatedPayload`
+  helper), `payments.service.ts` (`initiate` order `FOR UPDATE` + customer,
+  `PENDING_PAYMENT`, `ORDER_NOT_PAYABLE` 409, `ORDER_EXPIRED` 409 + expire,
+  `dpAmount=min(DP_FIXED_AMOUNT,total)` active snapshot env same rule as
+  PricingService, reuse `INITIATED`, attempt `expires_at=dpDeadlineAt`;
+  `handleWebhook` `payload_hash` sha256(rawBody), dedupe `(provider,event_id)`
+  `duplicate`, `already_processed`, `AMOUNT_MISMATCH` 422, `FAILED`, on-time
+  SUCCEEDED -> order/child `CONFIRMED` + HELD->`CONFIRMED` + attempt `SUCCEEDED`
+  + `paid_at`, late -> `MANUAL_ACTION_REQUIRED` + expire never confirm,
+  `NOT_FOUND` 404 event recorded; `expireOverdueOrder`; no ledger DP allocation),
+  `payments.controller.ts` `POST /orders/:id/payments/initiate` `OriginGuard`
+  +`SessionAuthGuard`+`PermissionsGuard('payment:initiate')` 201 + public
+  `POST /webhooks/payments` `@HttpCode(200)` `req.rawBody` 400 `INVALID_REQUEST`;
+  registered in `AuthModule`. `GET /orders/:id` orders (session, owner or
+  `booking:read-operational`, lazy `expireOverdueOrder`, 404);
+  `orders/order-expiry.job.ts` `OrderExpiryJob` 60s `unref` sanitized swallow
+  registered in `AuthModule`; `main.ts` `rawBody:true`.
 - `apps/api/src/common/http-error.ts` `HttpError` (status, code, message,
   details?) mapped in `HttpErrorFilter` `{ error: { code, message, details? } }`.
 - `PricingService.computeQuote` static alias of pure `computeQuote`;
@@ -55,7 +79,8 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `equipment_pools`, `payment_allocations` ditambah sebelas tabel fondasi A1:
   `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `studios`,
   `equipment`, `orders`, `child_bookings`, `price_snapshots`,
-  `price_snapshot_lines`.
+  `price_snapshot_lines`, ditambah `payment_attempts`/`payment_events` (A8,
+  WF-24).
 - `prisma/migrations/` berisi SQL migrasi yang direview, bukan `db push`:
   `20261204000000_db09_db10_spike` (identik dengan HEAD),
   `20261205000000_oi26_db09_upgrade` (buffer turunan, resource identity, quantity),
@@ -66,7 +91,10 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `20261206010000_a5_studio_equipment` (A5 `studios.facilities` +
   `studio_operating_hours`, same-day hours unique per day, FK cascade),
   `20261206020000_a7_orders_booking` (A7 partial unique
-  `orders_one_pending_payment_per_customer`, `idempotency_keys`, no FK).
+  `orders_one_pending_payment_per_customer`, `idempotency_keys`, no FK),
+  `20261206030000_a8_payments` (A8 `payment_attempts` + `payment_events`,
+  BigInt amount, `provider_ref` unique, `(provider,event_id)` unique
+  `payment_events_provider_event_key`, no FK, no edit old migrations).
 - `test/spike.test.mjs` berisi 13 test konkurensi/XOR/migrasi
   (DB-09-01..08, DB-MIG-01, DB-10-01..04).
 - `test/a1-foundation.test.mjs` berisi 2 test fondasi A1 (deploy fresh dan
@@ -123,6 +151,14 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   embedded Postgres `vms_a7` (`prisma migrate deploy`, real Prisma + services;
   konkurensi, idempotency, one-pending, DP+deadline, snapshot, reservations,
   expire); bukti `evidence/21-a7-orders-booking.log`.
+- `test/a8-payments-http.test.mjs` berisi 9 test HTTP A8 H5 (Nest fakes, no
+  DB) dan `test/a8-payments-booking.test.mjs` berisi 14 test embedded Postgres
+  `vms_a8` (`prisma migrate deploy`, real Prisma + services + real
+  `SimulatedPaymentGateway`, test secret `PAYMENT_WEBHOOK_SECRET` set
+  in-process + restored, fake value not committed; valid/wrong signature,
+  duplicate, late, expiry incl. `OrderExpiryJob.tick`, lazy `GET /orders/:id`,
+  FAILED, amount mismatch, already_processed, initiate reuse); regression
+  A7 10/10 + A6 19/19 + A4 10/10; bukti `evidence/22-a8-payments.log`.
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).
@@ -134,7 +170,9 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   (`openapi/`, WF-22) tanpa dependency; tidak ada migrasi/PriceSnapshot baru H3.
 - Menambahkan modul booking, payment, endpoint
   produksi, hash-chain, audit lanjutan, atau mutasi account lifecycle tanpa
-  konfirmasi Owner (disertai bukti test). Auth service A2a, RBAC service-only A3,
+  konfirmasi Owner (disertai bukti test). Modul MVP `payments/` (A8 H5) hanya
+  berdasarkan konfirmasi Owner WF-24 + lingkup MVP; gateway SIMULASI bukan
+  gateway asli; tanpa ledger; tanpa perubahan DB-09/DB-10. Auth service A2a, RBAC service-only A3,
   dan audit minimum A3a hanya sesuai otorisasi terbatas yang tercatat; semuanya
   tetap tanpa HTTP. Adapter SMTP A2-B2 juga tetap tanpa HTTP controller/route.
   Login/session/guard (`auth_sessions`) kini diotorisasi untuk MVP (WF-18/WF-19,

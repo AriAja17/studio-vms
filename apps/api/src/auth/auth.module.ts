@@ -22,6 +22,11 @@ import { PricingService } from '../pricing/pricing.service';
 import { OpenApiController } from '../openapi/openapi.controller';
 import { OrdersController } from '../orders/orders.controller';
 import { OrdersService } from '../orders/orders.service';
+import { OrderExpiryJob } from '../orders/order-expiry.job';
+import { PaymentsController } from '../payments/payments.controller';
+import { PaymentsService } from '../payments/payments.service';
+import { PAYMENT_GATEWAY } from '../payments/payment-gateway';
+import { SimulatedPaymentGateway } from '../payments/simulated-payment-gateway';
 
 export { PRISMA_CLIENT };
 
@@ -35,6 +40,7 @@ export { PRISMA_CLIENT };
     PricingController,
     OpenApiController,
     OrdersController,
+    PaymentsController,
   ],
   providers: [
     {
@@ -95,6 +101,17 @@ export { PRISMA_CLIENT };
         new OrdersService(prisma, availability, pricing, clock),
       inject: [PRISMA_CLIENT, AvailabilityService, PricingService, CLOCK],
     },
+    {
+      provide: PAYMENT_GATEWAY,
+      useValue: new SimulatedPaymentGateway(),
+    },
+    {
+      provide: PaymentsService,
+      useFactory: (prisma: PrismaClient, orders: OrdersService, clock: Clock, gateway: SimulatedPaymentGateway): PaymentsService =>
+        new PaymentsService(prisma, gateway, clock, orders),
+      inject: [PRISMA_CLIENT, OrdersService, CLOCK, PAYMENT_GATEWAY],
+    },
+    OrderExpiryJob,
   ],
 })
 export class AuthModule implements OnModuleDestroy {

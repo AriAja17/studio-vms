@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { AvailabilityService, CLOCK, Clock, mergeEquipmentRequests } from '../availability/availability.service';
 import { EquipmentRequest } from '../availability/availability.dto';
+import { isUuidFormat } from '../availability/time';
 import {
   ComputeQuoteEquipment,
   CURRENCY,
@@ -52,6 +53,25 @@ export interface OrderResponse {
 export interface CreateOrderResult {
   status: number;
   body: OrderResponse;
+}
+
+// A8 (MVP H5): order read model for GET /orders/:id.
+export interface OrderPaymentReadModel {
+  providerRef?: string;
+  status?: string;
+  checkoutUrl?: string;
+}
+
+export interface OrderReadModel {
+  orderId: string;
+  customerId: string;
+  status: string;
+  submittedAt: string | null;
+  dpDeadlineAt: string | null;
+  currency: string;
+  totalAmount: string;
+  dpAmount: string;
+  payment: OrderPaymentReadModel | null;
 }
 
 // Internal markers for DB race translation (outer loop maps to HttpError).
@@ -500,11 +520,64 @@ export class OrdersService {
     });
   }
 
+  // A8 (MVP H5): lazy per-order expiry. Overdue PENDING_PAYMENT order + child
+  // -> EXPIRED, HELD reservations -> EXPIRED. `FOR UPDATE SKIP LOCKED`.
+  // Returns true when this call flipped the order. Reused by read path/initiate.
+  async expireOverdueOrder(orderId: string, now: Date = this.now()): Promise<boolean> {
+    if (!orderId || typeof orderId !== 'string') return false;
+    // malformed uuid must not reach the DB
+    if (!isUuidFormat(orderId)) return false;
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT id FROM orders WHERE id = ${orderId}::uuid AND status = 'PENDING_PAYMENT' AND dp_deadline_at <= ${now} ORDER BY id FOR UPDATE SKIP LOCKED`,
+      );
+      if (rows.length === 0) return false;
+      await expireOrderWithinTx(tx, rows[0].id);
+      return true;
+    });
+  }
+
+  // A8 (MVP H5): order read model for GET /orders/:id (lazy expiry applied by
+  // caller). Payment reflects the latest payment attempt, or null.
+  async getOrderReadModel(orderId: string): Promise<OrderReadModel | null> {
+    if (!isUuidFormat(orderId)) return null;
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) return null;
+    const child = await this.prisma.childBooking.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'asc' },
+    });
+    let totalAmount = 0n;
+    if (child?.activePriceSnapshotId) {
+      const snapshot = await this.prisma.priceSnapshot.findUnique({ where: { id: child.activePriceSnapshotId } });
+      totalAmount = snapshot?.totalAmount ?? 0n;
+    }
+    const dpFixedAmount = readDpFixedAmount();
+    const dpAmount = dpFixedAmount < totalAmount ? dpFixedAmount : totalAmount;
+    const attempt = await this.prisma.paymentAttempt.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return {
+      orderId: order.id,
+      customerId: order.customerId,
+      status: order.status,
+      submittedAt: order.submittedAt ? order.submittedAt.toISOString() : null,
+      dpDeadlineAt: order.dpDeadlineAt ? order.dpDeadlineAt.toISOString() : null,
+      currency: order.currency,
+      totalAmount: totalAmount.toString(),
+      dpAmount: dpAmount.toString(),
+      payment: attempt
+        ? { providerRef: attempt.providerRef, status: attempt.status, checkoutUrl: attempt.checkoutUrl }
+        : null,
+    };
+  }
+
   // Flip overdue PENDING_PAYMENT orders -> EXPIRED in one transaction.
   async expireOverdueOrders(now: Date = this.now()): Promise<{ expiredOrders: number }> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<Array<{ id: string }>>(
-        Prisma.sql`SELECT id FROM orders WHERE status = 'PENDING_PAYMENT' AND dp_deadline_at < ${now} ORDER BY id FOR UPDATE SKIP LOCKED`,
+        Prisma.sql`SELECT id FROM orders WHERE status = 'PENDING_PAYMENT' AND dp_deadline_at <= ${now} ORDER BY id FOR UPDATE SKIP LOCKED`,
       );
       const ids = rows.map((r) => r.id);
       if (ids.length === 0) return { expiredOrders: 0 };
@@ -538,3 +611,11 @@ function isUniqueViolationIdempotency(err: unknown): boolean {
   const text = errText(err);
   return text.includes('idempotency_keys_user_endpoint_key_key') || text.includes('IdempotencyKey');
 }
+
+// A8 (MVP H5): expire one order inside an existing transaction (order already locked).
+export async function expireOrderWithinTx(tx: Prisma.TransactionClient, orderId: string): Promise<void> {
+  await tx.order.updateMany({ where: { id: orderId, status: ORDER_STATUS_PENDING_PAYMENT }, data: { status: ORDER_STATUS_EXPIRED } });
+  await tx.childBooking.updateMany({ where: { orderId }, data: { status: ORDER_STATUS_EXPIRED } });
+  await tx.resourceReservation.updateMany({ where: { orderId, status: 'HELD' }, data: { status: 'EXPIRED' } });
+}
+
