@@ -15,11 +15,24 @@ import { RbacController } from '../rbac/rbac.controller';
 import { RbacService } from '../rbac/rbac.service';
 import { StudioController } from '../catalog/studio.controller';
 import { StudioService } from '../catalog/studio.service';
+import { AvailabilityController } from '../availability/availability.controller';
+import { AvailabilityService, CLOCK, Clock } from '../availability/availability.service';
+import { PricingController } from '../pricing/pricing.controller';
+import { PricingService } from '../pricing/pricing.service';
+import { OpenApiController } from '../openapi/openapi.controller';
 
 export { PRISMA_CLIENT };
 
 @Module({
-  controllers: [AuthController, RbacController, StudioController, EquipmentController],
+  controllers: [
+    AuthController,
+    RbacController,
+    StudioController,
+    EquipmentController,
+    AvailabilityController,
+    PricingController,
+    OpenApiController,
+  ],
   providers: [
     {
       provide: PRISMA_CLIENT,
@@ -57,6 +70,21 @@ export { PRISMA_CLIENT };
       provide: EquipmentService,
       useFactory: (prisma: PrismaClient): EquipmentService => new EquipmentService(prisma),
       inject: [PRISMA_CLIENT],
+    },
+    {
+      provide: CLOCK,
+      useFactory: (): Clock => () => new Date(),
+    },
+    {
+      provide: AvailabilityService,
+      useFactory: (prisma: PrismaClient, clock: Clock): AvailabilityService => new AvailabilityService(prisma, clock),
+      inject: [PRISMA_CLIENT, CLOCK],
+    },
+    {
+      provide: PricingService,
+      useFactory: (prisma: PrismaClient, availability: AvailabilityService): PricingService =>
+        new PricingService(prisma, availability),
+      inject: [PRISMA_CLIENT, AvailabilityService],
     },
   ],
 })

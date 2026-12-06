@@ -17,6 +17,19 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `apps/api/src/catalog/studio.service.ts`, `equipment.service.ts`,
   `studio.controller.ts`, `equipment.controller.ts`, `studio.dto.ts`,
   `equipment.dto.ts` (CRUD Studio/Equipment + guards; hanya lingkup MVP).
+- Modul MVP `availability/` (A6, WF-18/WF-22): `time.ts`, `availability.dto.ts`,
+  `availability.service.ts`, `availability.controller.ts`
+  (`GET /studios/:id/availability`, public; jam operasional same-day, buffer 2h,
+  bentrok, stok equipment; `CLOCK` + `AVAILABILITY_NOW`; `APP_TIMEZONE`
+  default `Asia/Jakarta`); tanpa migrasi baru; tanpa perubahan DB-09/DB-10.
+- Modul MVP `pricing/` (A6, WF-22): `pricing.service.ts` (`buildQuote` +
+  pure `computeQuote`, BigInt money string JSON, `DP_FIXED_AMOUNT` default
+  Rp50.000 `DP_CONFIG_INVALID`, `STUDIO_RATE_NOT_CONFIGURED`, `IDR`,
+  preview-only **tanpa** `price_snapshots`/`orders`/`child_bookings`,
+  `pricing.controller.ts` `POST /quotes`, public; hanya lingkup MVP).
+- Modul MVP `openapi/` (A6, WF-22): `openapi-v0.ts` (OpenAPI 3.0.3 hand-written,
+  `ErrorEnvelope`), `openapi.controller.ts` `GET /docs` (Swagger UI 5 +
+  noscript) + `GET /docs/openapi.json`; registered in `AuthModule`; tanpa dependency baru.
 - `prisma/schema.prisma` memodelkan tabel spike `resource_reservations`,
   `equipment_pools`, `payment_allocations` ditambah sebelas tabel fondasi A1:
   `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `studios`,
@@ -79,13 +92,19 @@ untuk dev/CI via Mailpit; production provider tetap TBD (R-08 partially resolved
   `test/a5-seed.test.mjs` berisi test seed idempotent (embedded Postgres fresh
   `vms_a5`, `prisma migrate deploy`, seed dua kali; 3 studio + 20 jam + 5 equipment
   + 4 user + 4 role + 4 user_roles stabil, WF-21 `role_permissions` 38 grant stabil/idempotent).
+- `test/a6-availability-pricing.test.mjs` berisi test HTTP A6 H3 availability +
+  quote (Nest fakes, no DB; CLOCK deterministik; 18 test) dan
+  `test/a6-openapi.test.mjs` berisi 5 test OpenAPI v0 (dokumen + `/docs`).
 - `test/a2-email-delivery.test.mjs` berisi tes integrasi Mailpit (butuh Mailpit
   berjalan) + tes failure/config/noop/fail-closed non-Mailpit. Tes Mailpit yang
   tidak bisa dijalankan harus dilaporkan NOT RUN/BLOCKED (bukan PASS/skip-pass).
 
 ## Yang dilarang
 
-- Menambahkan modul booking, availability, pricing, payment, endpoint
+- Menambahkan modul availability/pricing hanya lingkup MVP H3 (WF-18/WF-22;
+  lihat Yang boleh); di luar lingkup MVP tetap dilarang. **OpenAPI v0**
+  (`openapi/`, WF-22) tanpa dependency; tidak ada migrasi/PriceSnapshot baru H3.
+- Menambahkan modul booking, payment, endpoint
   produksi, hash-chain, audit lanjutan, atau mutasi account lifecycle tanpa
   konfirmasi Owner (disertai bukti test). Auth service A2a, RBAC service-only A3,
   dan audit minimum A3a hanya sesuai otorisasi terbatas yang tercatat; semuanya

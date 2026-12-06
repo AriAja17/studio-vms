@@ -1,0 +1,193 @@
+studio-vms evidence 20-a6-availability-pricing
+generated: 2026-12-06 08:15:43 local; node v26.5.0; branch agent/mvp
+NOTE: verbatim combined stdout+stderr per command (cmd.exe /c chcp 65001 + 2>&1, UTF-8); nothing summarized. NOT RUN items listed at end.
+
+================================================================
+$ npm run build
+----------------------------------------------------------------
+npm notice run studio-vms@0.0.0-spike build
+npm notice run npm run build --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike build
+npm notice run tsc -p tsconfig.json
+[exit-code] 0
+
+================================================================
+$ npm run typecheck
+----------------------------------------------------------------
+npm notice run studio-vms@0.0.0-spike typecheck
+npm notice run npm run typecheck --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+[exit-code] 0
+
+================================================================
+$ npm run prisma:validate
+----------------------------------------------------------------
+npm notice run studio-vms@0.0.0-spike prisma:validate
+npm notice run npm run prisma:validate --workspace @studio-vms/api
+npm notice run @studio-vms/api@0.0.0-spike prisma:validate
+npm notice run prisma validate --schema prisma/schema.prisma
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid 🚀
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a6-availability-pricing.test.mjs
+----------------------------------------------------------------
+A6-01 PASS available_true=true
+✔ A6-01 available: inside hours, free, no equipment -> available true (252.2693ms)
+A6-02 PASS studio_conflict_held=true
+✔ A6-02 STUDIO_CONFLICT: existing HELD reservation overlapping (6.8225ms)
+A6-03 PASS buffer_2h=true
+✔ A6-03 buffer 2h: CONFIRMED ends 1h before start -> conflict; ends 2h before -> available (10.7048ms)
+A6-04 PASS outside_operating_hours=true
+✔ A6-04 OUTSIDE_OPERATING_HOURS: before open; after close; session crossing close (27.536ms)
+A6-05 PASS no_hours_row=true
+✔ A6-05 no operating-hours row for that weekday -> OUTSIDE_OPERATING_HOURS (6.7226ms)
+A6-06 PASS start_too_soon=true granularity=true
+✔ A6-06 START_TOO_SOON and INVALID_START_GRANULARITY (42.5581ms)
+A6-07 PASS equipment_unavailable=true available_min0=true (available = totalQuantity - used - requested, min 0)
+✔ A6-07 equipment: totalQuantity 4, 3 overlapping -> request 2 EQUIPMENT_UNAVAILABLE; request 1 available (16.0105ms)
+A6-08 PASS non_overlapping_equipment_ignored=true
+✔ A6-08 equipment reservation that does not overlap -> ignored (4.8792ms)
+A6-09 PASS cancelled_expired_ignored=true
+✔ A6-09 CANCELLED / EXPIRED reservations -> ignored (3.9055ms)
+A6-10 PASS invalid_query=400 cases=14
+✔ A6-10 invalid query -> 400 INVALID_REQUEST (193.4339ms)
+A6-11 PASS unknown_studio=404 malformed_id=404
+✔ A6-11 unknown studio -> 404; malformed id -> 404 (5.6853ms)
+A6-11b PASS inactive_unknown=404
+✔ A6-11b inactive studio -> 404; inactive/unknown equipment -> 404 (22.5914ms)
+A6-12 PASS quote_350000_dp50000=true
+✔ A6-12 quote: studio 150000 x 2h + equipment 25000 x 1 x 2h = 350000, dpAmount 50000 (31.7556ms)
+A6-13 PASS dp_equals_total_below_min=true
+✔ A6-13 quote: total below 50000 -> dpAmount = total (17.2813ms)
+A6-14 PASS dp_env_override=true restored=true
+✔ A6-14 quote: DP_FIXED_AMOUNT env override honoured (restore env afterwards) (15.5484ms)
+A6-14b PASS dp_empty_invalid=true default_restored=true
+✔ A6-14b DP_FIXED_AMOUNT empty/whitespace -> DP_CONFIG_INVALID; unset -> default 50000 (46.0896ms)
+A6-15 PASS quote_invalid_body=400 cases=16
+✔ A6-15 quote invalid body -> 400 INVALID_REQUEST (172.7109ms)
+A6-15b PASS unknown=404 rate_not_configured=400
+A6-16 PASS computeQuote_pure=true
+✔ A6-15b quote unknown studio -> 404; unknown equipment -> 404; rate not configured -> 400 (32.0645ms)
+✔ A6-16 computeQuote pure computation exported (BigInt internally, string output) (0.6113ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1872.4164
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a6-openapi.test.mjs
+----------------------------------------------------------------
+A6-OPENAPI-01 PASS openapi3_info_title=true error_envelope=true
+A6-OPENAPI-02 PASS paths=12
+A6-OPENAPI-03 PASS every_path_response=true examples=true
+✔ A6-OPENAPI-01 document has openapi 3.0.x, info.title, ErrorEnvelope schema (194.1964ms)
+✔ A6-OPENAPI-02 all required paths present with expected methods (0.2747ms)
+✔ A6-OPENAPI-03 every path has at least one response; availability + quotes have examples (0.3618ms)
+A6-OPENAPI-04 PASS docs_html=200 swagger_ui=true noscript=true
+✔ A6-OPENAPI-04 GET /docs -> 200 text/html containing /docs/openapi.json (+ noscript + swagger UI) (31.4887ms)
+A6-OPENAPI-05 PASS openapi_json_equals_exported=true
+✔ A6-OPENAPI-05 GET /docs/openapi.json -> 200 JSON equals exported document (7.3171ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1160.432
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a5-catalog-http.test.mjs
+----------------------------------------------------------------
+A5-01 PASS anonymous_active_only=true
+✔ A5-01 GET /studios anonymous returns only active (listActive; inactive never returned) (229.3138ms)
+A5-02 PASS anonymous_status_all=401
+✔ A5-02 GET /studios anonymous ?status=all -> 401 (session required); listAll not called (5.1378ms)
+A5-02b PASS status_all_with_permission=listAll
+✔ A5-02b GET /studios ?status=all with session + studio:read -> listAll (6.8516ms)
+A5-02c PASS status_all_without_permission=403
+✔ A5-02c GET /studios ?status=all with session but without studio:read -> 403 (3.1724ms)
+A5-03 PASS create_no_cookie=401
+✔ A5-03 POST /studios without cookie -> 401 UNAUTHENTICATED (24.3051ms)
+A5-04 PASS create_without_permission=403
+✔ A5-04 POST /studios with session but without studio:create -> 403 FORBIDDEN (11.2699ms)
+A5-05 PASS create=201 hourlyRate_bigint=true
+✔ A5-05 POST /studios with studio:create -> 201; service receives parsed input (hourlyRate BigInt) (4.7805ms)
+A5-05b PASS numeric_string_rate_to_bigint=true
+✔ A5-05b POST /studios accepts numeric-string hourlyRate, converts to BigInt (3.2439ms)
+A5-06 PASS empty_name=400 service_not_called=true
+✔ A5-06 POST /studios invalid body (empty name) -> 400 INVALID_REQUEST; service not called (13.6375ms)
+A5-07 PASS day7=400 opens_at_gte_closes_at=400
+✔ A5-07 POST /studios invalid hours (day 7; opensAt >= closesAt) -> 400 (42.4076ms)
+A5-08 PASS unknown_property=400
+✔ A5-08 POST /studios unknown property -> 400 (14.1674ms)
+A5-09 PASS patch_missing=404
+✔ A5-09 PATCH /studios/:id missing -> 404 NOT_FOUND (3.8766ms)
+A5-10 PASS delete_studio=204 deactivate_called=true
+✔ A5-10 DELETE /studios/:id with studio:update -> 204; deactivate called (10.8881ms)
+A5-11 PASS equipment_perm=403 create=201 qty0=400 rate-1=400
+✔ A5-11 POST /equipment without equipment:manage -> 403; with it -> 201; invalid (qty 0, rate -1) -> 400 (79.3689ms)
+A5-11b PASS equipment_active_only=true status_all_guarded=true
+✔ A5-11b GET /equipment anonymous active-only; ?status=all requires equipment:read (32.2143ms)
+A5-12 PASS delete_equipment=204
+✔ A5-12 DELETE /equipment/:id -> 204 (hard delete; equipment:manage) (14.8128ms)
+A5-13 PASS csrf_origin_mismatch=403
+✔ A5-13 mutating request with mismatched Origin -> 403 CSRF_ORIGIN_REJECTED (19.5938ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1461.4256
+[exit-code] 0
+
+================================================================
+$ node --test apps/api/test/a4-auth-session.test.mjs
+----------------------------------------------------------------
+A4-01 PASS verify_email_valid=200 verified_true=true
+✔ A4-01 verify-email valid token -> 200 {verified:true} (243.4219ms)
+A4-02 PASS verify_email_invalid=400 code=INVALID_TOKEN
+✔ A4-02 verify-email invalid/expired/used -> 400 INVALID_TOKEN (7.3996ms)
+A4-03 PASS login_wrong_password=401 code=INVALID_CREDENTIALS no_cookie=true
+✔ A4-03 login wrong password -> 401 INVALID_CREDENTIALS and no Set-Cookie (19.1132ms)
+A4-04 PASS pending_identical_401=true no_enumeration=true
+✔ A4-04 login pending/unverified account -> identical 401 body (7.5247ms)
+A4-05 PASS login_cookie_attrs=true me_returns_user_permissions=true
+✔ A4-05 login success sets session cookie; /auth/me returns user + permissions (16.2613ms)
+A4-06 PASS me_without_cookie=401 code=UNAUTHENTICATED
+✔ A4-06 /auth/me without cookie -> 401 UNAUTHENTICATED (2.3736ms)
+A4-07 PASS logout=204 cookie_cleared=true session_revoked=true
+✔ A4-07 logout -> 204 cookie cleared; /auth/me after logout -> 401 (49.6688ms)
+A4-08 PASS rbac_roles_without_permission=403 with_permission=200
+✔ A4-08 GET /rbac/roles enforces role:read (31.7584ms)
+A4-09 PASS csrf_mismatch=403 allowed_origin=200
+✔ A4-09 mutating request Origin check (CSRF) (16.1726ms)
+A4-10 PASS session_non_active_account_rejected=401
+✔ A4-10 session for non-ACTIVE account -> 401 UNAUTHENTICATED (2.0743ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1329.032
+[exit-code] 0
+
+================================================================
+NOT RUN:
+- npm ci: not run in this worker (node_modules already installed; task forbids new deps; no lockfile change).
+- npm run test:spike / a1 / a3 / a3a / a2 / a5-seed (embedded Postgres DB tests): not part of required A6 evidence; regression required = A5 + A4 which PASS.
+- real PostgreSQL integration for availability queries: not run (unit HTTP tests use in-memory fakes; SQL EXCLUDE/filters verified by reading migration; no migration changes).
